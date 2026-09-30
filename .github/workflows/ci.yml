@@ -1,0 +1,37 @@
+name: C Pipeline
+
+on: 
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+  jobs:
+    build-and-test:
+      runs-on: ubuntu-latest
+
+      steps:
+        # 1. stahnout kod
+        - name: checkout code
+          uses: actions/checkout@4
+
+        - name: install dependencies
+          run: |
+            sudo apt-get update
+            sudo apt-get install -y cmake build-essential libcriterion-dev
+
+        - name: configure project (CMake)
+          run: |
+            mkdir build 
+            cd build
+            cmake ..
+
+        - name: compile project
+          run: |
+            cd build
+            make
+
+        - name: run tests
+          run: |
+            cd build
+            ctest --output-on-failure
