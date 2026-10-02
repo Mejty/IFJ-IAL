@@ -11,7 +11,7 @@ typedef struct ADT_BST BST;
 BST* bst_init();    // vytvori novy binary search tree
 bool bst_insert(BST* tree, const char* key, void* value);   // vlozi na "pozici" key node s hodnotami
 void* bst_search(BST* tree, const char* key);   // vyhleda hodnoty podle zadaneho klice
-bool bst_delete(BST* tree, const char* key);    // smaze node stromu
-void bst_free(BST* tree);   // uvolni strom z pameti
+bool bst_delete(BST* tree, const char* key, void (*free_func)(void* data));    // smaze node stromu
+void bst_free(BST* tree, void (*free_func)(void* data));   // uvolni strom z pameti
 
 #endif

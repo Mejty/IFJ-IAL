@@ -8,13 +8,15 @@
 
 #include "../include/bst.h"
 
-typedef struct TreeNode {
+typedef struct TreeNode TreeNode;
+
+struct TreeNode {
     char* key;
     void* value;
     int height;
     TreeNode* right;
     TreeNode* left;
-} TreeNode;
+};
 
 struct ADT_BST {
     TreeNode* root;
