@@ -2,13 +2,13 @@ name: C Pipeline
 
 on: 
   push:
-    branches: [ "main" ]
+    branches: [ "main", "dev" ]
     paths:
       - '**.c'
       - '**.h'
       - '**/CMakeLists.txt'
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "dev" ]
     paths:
       - '**.c'
       - '**.h'
