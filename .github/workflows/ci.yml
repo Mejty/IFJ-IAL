@@ -30,7 +30,7 @@ jobs:
           path: /var/cache/apt/archives
           key: ${{ runner.os }}-apt-criterion-v1
 
-      #instalce zavislosti
+      # instalce zavislosti
       - name: install dependencies
         run: |
           sudo apt-get update
