@@ -9,9 +9,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_compile_options(-Wall -Wextra -pedantic -g)
 
 
-# 1. sestaveni compileru
+# 1. sestaveni souboru pro linkuti
 set(LIB_SOURCES
-# sem prijdou soubory .c   
+# sem prijdou soubory .c
+    src/bst.c
 )
 
 # vytvoreni main programu z main.c
@@ -30,6 +31,7 @@ enable_testing()
 # soubory, ktere chceme testovat
 add_executable(runner_tests
     tests/bst_test.c
+    ${LIB_SOURCES}
 )
 
 target_include_directories(runner_tests PRIVATE include ${CRITERION_INCLUDE_DIRS})
