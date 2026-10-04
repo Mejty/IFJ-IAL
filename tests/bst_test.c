@@ -1,21 +1,77 @@
 #include <criterion/criterion.h>
 
-<<<<<<< Updated upstream
-#include <criterion/internal/assert.h>
-=======
 #include <stdio.h>
->>>>>>> Stashed changes
 #include <stdlib.h>
 #include <string.h>
 
 #include "../include/bst.h"
 #include "../src/bst_internal.h"
-<<<<<<< Updated upstream
-#include "../include/symtable.h"
-=======
->>>>>>> Stashed changes
 
 #define ARR_LEN(arr) (sizeof(arr) / sizeof(arr[0]))
+
+/*
+-- Kod generovany AI --
+Prompt: Napis testy do souboru #attachment:bst_test.c, vyuzivajici interface v souborech #attachment:bst_internal.h #attachment:bst.h . 
+Pouzi k tomu knihovnu criterion. Napis testy prevazne blackbox pro funkce definovane prave v #attachment:bst.h (90 % testu) a par whitebox testu
+
+
+Tady je prehled testu:
+
+A. Inicializace a prázdný stav
+
+test_init_not_null: Ověření, že bst_init() vrátí platný ukazatel (ne NULL).
+test_empty_search: Vyhledání klíče v prázdném stromu vrátí NULL.
+test_empty_delete: Mazání klíče z prázdného stromu bezpečně selže a vrátí false.
+test_empty_free: Zavolání bst_free() na prázdný strom proběhne bez chyb.
+test_free_null: Zavolání bst_free(NULL) nespadne na dereferenci ukazatele.
+
+B. Vkládání a vyhledávání
+
+test_insert_single: Vložení jednoho prvku a jeho následné vyhledání s kontrolou navrácené hodnoty.
+test_insert_multiple: Vložení více prvků v náhodném pořadí a ověření, že jsou všechny k nalezení.
+test_search_missing: Vyhledání klíče, který nebyl do stromu nikdy vložen.
+test_insert_duplicate: Vložení duplicitního klíče s kontrolou očekávaného chování (zamítnutí nebo přepsání).
+test_various_keys: Vkládání speciálních klíčů (prázdný řetězec "", dlouhé řetězce, speciální znaky).
+test_invalid_inputs: Vkládání neplatných vstupů (např. klíč NULL nebo práce s ukazatelem NULL).
+
+C. Mazání prvků (Delete)
+
+test_delete_leaf: Smazání uzlu bez potomků (listu).
+test_delete_node_one_child: Smazání uzlu s právě jedním potomkem.
+test_delete_node_two_children: Smazání uzlu se dvěma potomky (kontrola náhrady in-order následníkem/předchůdcem).
+test_delete_root: Postupné mazání uzlu, který je aktuálně kořenem.
+test_delete_non_existent: Pokus o smazání neexistujícího klíče.
+test_delete_all_sequential: Postupné vymazání všech prvků až do prázdného stromu a následné ověření vyhledávání.
+
+D. Zátěž, časová složitost a paměť
+
+test_large_sorted_input: Vložení 10 000+ seřazených prvků k ověření rychlosti v čase O(logn) a odolnosti proti přetečení zásobníku.
+test_memory_leaks: Spuštění testů přes Valgrind nebo AddressSanitizer k ověření, že nezůstává neuvolněná paměť.
+
+Whitebox testy (bst_internal.h – Rotace a udržování výšky)
+A. Testování kritických rotací
+
+test_rotation_ll (Jednoduchá pravá rotace): Vložení klesající posloupnosti (např. 3, 2, 1) a kontrola, že kořenem se stala 2 a potomci jsou 1 a 3.
+test_rotation_rr (Jednoduchá levá rotace): Vložení rostoucí posloupnosti (např. 1, 2, 3) a kontrola, že kořenem se stala 2 a potomci jsou 1 a 3.
+test_rotation_lr (Dvojitá levá-pravá rotace): Vložení posloupnosti 3, 1, 2 a kontrola provedení obou rotací i výsledného kořene.
+test_rotation_rl (Dvojitá pravá-levá rotace): Vložení posloupnosti 1, 3, 2 a kontrola provedení obou rotací i výsledného kořene.
+test_rotation_after_delete: Vyvolání rotace v důsledku smazání uzlu v podstromu.
+
+B. Udržování výšky a vyvážení
+
+test_height_update_on_insert: Ověření správného přepočtu atributu node->height směrem k kořeni po vložení prvků.
+test_height_update_on_delete: Ověření přepočtu atributu node->height po smazání uzlu.
+test_balance_factor_invariant: Rekurzivní kontrola celého stromu, že pro každý uzel platí ∣height(left) − height(right)∣≤ 1
+test_height_against_calculated: Porovnání uložené hodnoty node->height vůči reálně spočítané výšce podstromu rekurzivní funkcí.
+
+-----
+
+Vygenerovany kod jsem jeste 2x prosel a doupravil pro lepsi citelnost a skontroloval output pro korektnost a abych ho hlavne pochopil
+
+Model: GPT-6 - Luna (Copilot)
+
+Test cases jsem navrhl a probral s Google gemini 3 flash extended
+*/ 
 
 static BST* test_tree;
 static unsigned freed_values;
