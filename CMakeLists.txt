@@ -8,33 +8,69 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_compile_options(-Wall -Wextra -pedantic -g)
 
+# 1. Hledání nástrojů
+find_program(CLANG_TIDY_BIN NAMES clang-tidy)
+find_program(CLANG_FORMAT_BIN NAMES clang-format)
 
-# 1. sestaveni souboru pro linkuti
+# 2. Sestavení zdrojových souborů
 set(LIB_SOURCES
-# sem prijdou soubory .c
     src/bst.c
 )
 
-# vytvoreni main programu z main.c
+# Vytvoření hlavního programu
 add_executable(IFJ-IAL src/main.c ${LIB_SOURCES})
-
-#hlavickove soubory
 target_include_directories(IFJ-IAL PRIVATE include)
 
-# 2. sestaveni testu (criterion)
+# Aktivace clang-tidy pouze pro hlavní aplikaci
+if(CLANG_TIDY_BIN)
+    set_target_properties(IFJ-IAL PROPERTIES C_CLANG_TIDY "${CLANG_TIDY_BIN};--quiet")
+endif()
+
+# Automatický formatter při sestavení
+if(CLANG_FORMAT_BIN)
+    file(GLOB_RECURSE ALL_FORMAT_FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/*.[ch]"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/*.[ch]"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.[ch]"
+    )
+
+    add_custom_target(format
+        COMMAND ${CLANG_FORMAT_BIN} -i ${ALL_FORMAT_FILES}
+        COMMENT "Formatovani kodu pomoci clang-format..."
+    )
+
+    # Vynutí spuštění cíle 'format' PŘED kompilací IFJ-IAL
+    add_dependencies(IFJ-IAL format)
+endif()
+
+# Automaticky linter
+if (CLANG_TIDY_BIN)
+    file(GLOB_RECURSE ALL_TIDY_FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/*.[ch]"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/*.[ch]"    
+    )
+
+    add_custom_target(linter
+        COMMAND ${CLANG_TIDY_BIN} -p "${CMAKE_BINARY_DIR}" --quiet ${ALL_TIDY_FILES}
+        COMMENT "Spoustim linter..."
+    )
+
+    add_dependencies(IFJ-IAL linter)
+
+endif()
+
+# 3. Sestavení testů (Criterion)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(CRITERION REQUIRED criterion)
 
-# aktivace testovani pomoci ctest
 enable_testing()
 
-# soubory, ktere chceme testovat
 add_executable(runner_tests
     tests/bst_test.c
     ${LIB_SOURCES}
 )
 
-target_include_directories(runner_tests PRIVATE include ${CRITERION_INCLUDE_DIRS})
+target_include_directories(runner_tests PRIVATE include SYSTEM PRIVATE ${CRITERION_INCLUDE_DIRS})
 target_link_libraries(runner_tests PRIVATE ${CRITERION_LIBRARIES})
 
 add_test(NAME bst_test COMMAND runner_tests)
