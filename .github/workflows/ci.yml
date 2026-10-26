@@ -1,4 +1,4 @@
-name: C Pipeline
+name: C CI Pipeline
 
 on: 
   push:
@@ -13,41 +13,27 @@ on:
       - '**.c'
       - '**.h'
       - '**/CMakeLists.txt'
+  workflow_dispatch: # umoznuje rucni spousteni z webu
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
+    container:
+      image: ghcr.io/mejty/ifj-build-env:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
     steps:
-      - name: checkout code
+      - name: Checkout code
         uses: actions/checkout@v4
+      
+      - name: Configure CMakeLists
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=on
 
-      # caching apt balicku, aby se nestahovali porad
-      - name: cache apt packages
-        uses: actions/cache@v4
-        id: apt-cache
-        with:
-          path: /var/cache/apt/archives
-          key: ${{ runner.os }}-apt-criterion-v1
+      - name: Build project, run linter
+        run: cmake --build build --parallel
 
-      # instalce zavislosti
-      - name: install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --fix-missing cmake build-essential libcriterion-dev
-
-      - name: configure project (CMake)
-        run: |
-          mkdir build 
-          cd build
-          cmake ..
-
-      - name: compile project
-        run: |
-          cd build
-          make
-
-      - name: run tests
-        run: |
-          cd build
-          ctest --output-on-failure
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
