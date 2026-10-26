@@ -1,38 +1,23 @@
----
-# Vypneme vše (-*) a zapneme pouze relevantní sady kontrol pro C
-Checks: >
-  -*
-  bugprone-*
-  clang-analyzer-*
-  misc-*
-  performance-*
-  readability-*
-  -readability-magic-numbers
-  -readability-braces-around-statements
+Checks: '-*,bugprone-*,clang-analyzer-*,misc-*,performance-*,readability-*,-readability-magic-numbers,-readability-braces-around-statements'
+HeaderFilterRegex: '^(src|include)/'
+WarningsAsErrors: ''
 
 CheckOptions:
-  # Názvy proměnných (lokální i globální) -> my_variable
   - key: readability-identifier-naming.VariableCase
     value: lower_case
-
-  # Názvy parametrů funkcí -> param_name
   - key: readability-identifier-naming.ParameterCase
     value: lower_case
-
-  # Názvy funkcí -> my_function()
   - key: readability-identifier-naming.FunctionCase
     value: lower_case
-
-  # Struktury, typedefy a enumy -> MyStruct / MyType
   - key: readability-identifier-naming.StructCase
     value: CamelCase
   - key: readability-identifier-naming.TypedefCase
     value: CamelCase
   - key: readability-identifier-naming.EnumCase
     value: CamelCase
-
-  # Makra a hodnoty v enum srovnány na UPPER_CASE
   - key: readability-identifier-naming.MacroDefinitionCase
     value: UPPER_CASE
   - key: readability-identifier-naming.EnumConstantCase
     value: UPPER_CASE
+  - key: readability-identifier-naming.IgnoreMacroDefinitions
+    value: true
