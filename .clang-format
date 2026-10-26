@@ -46,7 +46,7 @@ AlignConsecutiveMacros: Consecutive
 # Zarovná komentáře na konci řádků do jednoho sloupce
 AlignTrailingComments:
     Kind: Always
-    OverEmptyLines: 1
+    OverEmptyLines: 5
 
 SpacesBeforeTrailingComments: 4
 
