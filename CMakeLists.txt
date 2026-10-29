@@ -14,6 +14,7 @@ find_program(CLANG_FORMAT_BIN NAMES clang-format)
 
 # 2. Sestavení zdrojových souborů
 set(LIB_SOURCES
+    src/symtable.c
     src/bst.c
 )
 
@@ -47,7 +48,7 @@ endif()
 if (CLANG_TIDY_BIN)
     file(GLOB_RECURSE ALL_TIDY_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/src/*.[ch]"
-        "${CMAKE_CURRENT_SOURCE_DIR}/include/*.[ch]"    
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/*.[ch]"
     )
 
     add_custom_target(linter
