@@ -75,3 +75,13 @@ target_include_directories(runner_tests PRIVATE include SYSTEM PRIVATE ${CRITERI
 target_link_libraries(runner_tests PRIVATE ${CRITERION_LIBRARIES})
 
 add_test(NAME bst_test COMMAND runner_tests)
+
+add_executable(runner_symtable_tests
+    tests/symtable_test.c
+    ${LIB_SOURCES}
+)
+
+target_include_directories(runner_symtable_tests PRIVATE include SYSTEM PRIVATE ${CRITERION_INCLUDE_DIRS})
+target_link_libraries(runner_symtable_tests PRIVATE ${CRITERION_LIBRARIES})
+
+add_test(NAME symtable_test COMMAND runner_symtable_tests)
