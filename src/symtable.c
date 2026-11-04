@@ -24,6 +24,10 @@ Symtable* symtable_init() {
 }
 
 bool symtable_insert_func(Symtable* symtable, const char* name, FuncAttrib attr) {
+    if (!symtable || !name) {
+        return false;
+    }
+
     SymbolData* sym_data = (SymbolData*)malloc(sizeof(SymbolData));
 
     if (!sym_data) {
@@ -43,6 +47,10 @@ bool symtable_insert_func(Symtable* symtable, const char* name, FuncAttrib attr)
 }
 
 bool symtable_insert_var(Symtable* symtable, const char* name, VarAttrib attr) {
+    if (!symtable || !name) {
+        return false;
+    }
+
     SymbolData* sym_data = (SymbolData*)malloc(sizeof(SymbolData));
 
     if (!sym_data) {
@@ -62,6 +70,10 @@ bool symtable_insert_var(Symtable* symtable, const char* name, VarAttrib attr) {
 }
 
 SymbolData* symtable_search(const Symtable* symtable, const char* name) {
+    if (!symtable || !name) {
+        return NULL;
+    }
+
     SymbolData* sym_data = (SymbolData*)bst_search(symtable->tree, name);
 
     return sym_data;
@@ -82,10 +94,24 @@ static void symdata_free_func(void* data) {
 }
 
 void symtable_delete(Symtable* symtable, const char* name) {
+    if (!symtable || !name) {
+        return;
+    }
+
+    if (symtable_search(symtable, name)) {
+        symtable->size -= 1;
+    } else {
+        return;
+    }
+
     bst_delete(symtable->tree, name, symdata_free_func);
 }
 
 void symtable_free(Symtable* symtable) {
+    if (!symtable) {
+        return;
+    }
+
     bst_free(symtable->tree, symdata_free_func);
 
     free(symtable);
