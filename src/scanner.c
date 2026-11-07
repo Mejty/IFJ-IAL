@@ -187,6 +187,7 @@ Token get_next_token(buffer* buff)
                     if(c == '*')
                     {
                         c = getchar();
+                        if(c == EOF) {exit(1);}     //TODO: chyba ze blokovy komentar by nemel koncit neuzavreny
                         if(c == '/')
                         {
                             c = getchar();  //načtení nového znaku před návratem do počátečního stavu
@@ -198,9 +199,8 @@ Token get_next_token(buffer* buff)
                     }
 
                     if(c == '\n') {curr_line++; curr_col = 1;}
-                    if(c == EOF) {exit(1);}     //TODO: chyba ze blokovy komentar by nemel koncit neuzavreny
-                }
-                
+                }        
+                if(c == EOF) {exit(1);}     //TODO: chyba ze blokovy komentar by nemel koncit neuzavreny
                 break;
 
             case EQUALS_S:
@@ -248,7 +248,7 @@ Token get_next_token(buffer* buff)
                                 break;
 
                             default:
-                                                    //TODO: ERROR
+                                exit(1);        //TODO: error (neplatna ukoncovaci sekvence)
                                 break;
 
                         }
