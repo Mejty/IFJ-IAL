@@ -254,3 +254,54 @@ static StackItem read_input(Parser *p, PSASymbol prev, int *lParenCount) {
     return ret;
 }
 
+static void psa_parse_free(Stack *s, StackItem *item, Parser *p) {
+    for (size_t i = 0; i < s->size; i++) {
+        expr_free(s->items[i].node);
+    }
+    
+    expr_free(item->node);
+    parser_free(p);
+    stack_free(s);
+    exit(2);
+}
+
+Expr *psa_parse_expr(Parser *p) {
+    Stack s;
+    stack_init(&s);
+    stack_push(&s, (StackItem){ .sym = SYM_END, .node = NULL, .line = 0});
+
+    PSASymbol prev = SYM_END;
+    int lParenCount = 0;
+    StackItem input = read_input(p, prev, &lParenCount);
+
+    while (true) {
+        PSASymbol topTSym = stack_top_terminal(&s)->sym;
+        if (topTSym == SYM_END && input.sym == SYM_END) {
+            break;
+        }
+        switch (psaTable[topTSym][input.sym]) {
+        case PSA_LT: // <
+            stack_insert_stop_after_top_terminal(&s);
+            // fall through
+        case PSA_EQ: // =
+            stack_push(&s, input);
+            prev = input.sym;
+            input = read_input(p, prev, &lParenCount);
+            break;
+        case PSA_GT: // >
+            if (!reduce(&s)) {
+                psa_parse_free(&s, &input, p);
+            }
+            break;
+        default:
+            psa_parse_free(&s, &input, p);
+        }        
+    }
+    
+    if (s.size != 2 || s.items[1].sym != SYM_E) {
+        psa_parse_free(&s, &input, p);
+    }
+    Expr *e = s.items[1].node;
+    stack_free(&s);
+    return e;
+}
