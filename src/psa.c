@@ -197,3 +197,60 @@ static Expr *parse_func(Parser *p) {
     return ret;
 }
 
+static StackItem read_input(Parser *p, PSASymbol prev, int *lParenCount) {
+    StackItem ret;
+    ret.line = p->cur.line_num;
+    ret.sym = SYM_END;
+    ret.node = NULL;
+
+    if (p->cur.type == TOK_ID && parser_peek(p)->type == TOK_LPAREN) {
+        Expr *e = parse_func(p);
+        if (e == NULL) {
+            parser_free(p);
+            exit(99);
+        }
+        ret.sym = SYM_ID;
+        ret.node = e;
+        ret.line = e->line;
+        return ret;        
+    }
+
+    if (p->cur.type == TOK_LPAREN && parser_peek(p)->type == TOK_RPAREN) {
+        int line = p->cur.line_num;
+        Expr *e = expr_new_unit(line);
+        if (e == NULL) {
+            parser_free(p);
+            exit(99);
+        }
+        ret.sym = SYM_ID;
+        ret.node = e;
+        ret.line = e->line;
+        parser_advance(p);
+        parser_advance(p);
+        return ret;
+    }
+    
+    PSASymbol symbol = token_to_sym(&p->cur, prev, *lParenCount);
+    ret.sym = symbol;
+    if (symbol == SYM_END) {
+        return ret;
+    }
+    if (symbol == SYM_ID) {   
+        Expr *e = make_ast_leaf(p);
+        if (e == NULL) {
+            parser_free(p);
+            exit(99);
+        }
+        ret.node = e;
+    }
+    if (symbol == SYM_LPAREN) {
+        *lParenCount = *lParenCount + 1;
+    }
+    if (symbol == SYM_RPAREN) {
+        *lParenCount = *lParenCount - 1;
+    }
+
+    parser_advance(p);
+    return ret;
+}
+
