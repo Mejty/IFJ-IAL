@@ -1,14 +1,14 @@
 #ifndef AST_H
 #define AST_H
 
-#include "symbol_data.h"
-#include <stddef.h>
 #include <stdbool.h>
+#include <stddef.h>
+#include "symbol_data.h"
 
 typedef enum {
     OP_NEG, // unarni -
     OP_MUL, OP_DIV,
-    OP_ADD, OP_SUB,
+    OP_PLUS, OP_MINUS,
     OP_LT, OP_LE, OP_GT, OP_GE,
     OP_EQ, OP_NEQ
 } Op;
@@ -55,12 +55,12 @@ struct Expr {
 
 Expr *expr_new_int(long long value, int line);
 Expr *expr_new_double(double value, int line);
-Expr *expr_new_string(char *value, int line);
+Expr *expr_new_string(const char *value, int line);
 Expr *expr_new_unit(int line);
-Expr *expr_new_id(char *value, int line);
+Expr *expr_new_id(const char *value, int line);
 Expr *expr_new_unary(Op op, Expr *operand, int line);
 Expr *expr_new_binary(Expr *left, Op op, Expr *right, int line);
-Expr *expr_new_call(char *name, Expr **args, size_t argc, int line);
+Expr *expr_new_func(const char *name, Expr **args, size_t argc, int line);
 void expr_free(Expr *e);
 
 #endif
