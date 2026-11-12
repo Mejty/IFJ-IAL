@@ -5,14 +5,24 @@
 #include <string.h>
 #include "../include/scanner.h"
 
-int curr_line = 1;
-int curr_col = 1;
+static int curr_line = 1;
+static int curr_col = 1;
 int c = EOF;
 
 typedef struct{
     const char* name;
     TokenType type;
 } Keyword;
+
+//množina stavů KA
+typedef enum{
+    Start,
+    GT, LT, SLASH, EQUALS_S, EXCLAM_M, STRING, MULTILINE_STRING, DOT,
+    LINE_COMMENT, BLOCK_COMMENT,
+    NUM, DOUBLE, ID, KW,
+    MAIN
+        
+} STATES;
 
 static const Keyword Keywords[] = {
     {"def", TOK_KW_DEF},
