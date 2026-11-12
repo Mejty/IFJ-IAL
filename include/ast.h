@@ -24,7 +24,9 @@ typedef enum {
     EXPR_FUNC
 } ExprType;
 
-typedef struct Expr {
+typedef struct Expr Expr;
+
+struct Expr {
     ExprType exprType;
     int line;
     DataType dataType;
@@ -36,20 +38,20 @@ typedef struct Expr {
         char *name;
         struct {
             Op op;
-            struct Expr *operand;
+            Expr *operand;
         } unary;
         struct {
-            struct Expr *left;
+            Expr *left;
             Op op;
-            struct Expr *right;
+            Expr *right;
         } binary;
         struct {
             char *name;
-            struct Expr **args;
+            Expr **args;
             size_t argc;
         } func;
     } data;
-} Expr;
+};
 
 Expr *expr_new_int(long long value, int line);
 Expr *expr_new_double(double value, int line);
