@@ -3,6 +3,8 @@
 #include "../include/token.h"
 #include "../include/ast.h"
 #include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
 
 typedef enum { PSA_ERR, PSA_LT, PSA_EQ, PSA_GT } PSARel;
 
@@ -115,3 +117,83 @@ static bool reduce(Stack *s) {
     StackItem item = {SYM_E, e, e->line};
     return stack_push(s, item);
 }
+
+static Expr *make_ast_leaf(Parser *p) {
+    switch (p->cur.type) {
+        case TOK_INT: 
+            return expr_new_int((long long) p->cur.value.int_value, p->cur.line_num);
+        case TOK_DOUBLE: 
+            return expr_new_double(p->cur.value.double_value, p->cur.line_num);
+        case TOK_STRING: 
+            return expr_new_string(p->cur.value.string_value, p->cur.line_num);
+        case TOK_ID: 
+            return expr_new_id(p->cur.value.string_value, p->cur.line_num);
+        default:
+            return NULL;
+    }
+}
+
+static void free_func_stuff(Expr **args, size_t argc, char *name) {
+    for (size_t i = 0; i < argc; i++) {
+        expr_free(args[i]);
+    }
+    free(name);
+    free(args);
+}
+
+static Expr *parse_func(Parser *p) {
+    char *name = (char *) malloc(sizeof(char) * (strlen(p->cur.value.string_value) + 1));
+    if (name == NULL) {
+        exit(99);
+    }
+    strcpy(name, p->cur.value.string_value); // ulozeni protoze parser_advance zahodi posledni token
+    int line = p->cur.line_num;
+
+    parser_advance(p);
+    parser_advance(p); // presun za (
+    
+    Expr **args = NULL;
+    size_t argc = 0;
+    size_t cap = 0;
+
+    if (p->cur.type != TOK_RPAREN) {
+        while (true) {
+            Expr *arg = psa_parse_expr(p);
+            if (argc == cap) {
+                size_t newCap = (cap == 0) ? 4 : cap * 2;
+                Expr **tmp = realloc(args, sizeof(Expr *) * newCap);
+                if (tmp == NULL) {
+                    free(arg);
+                    free_func_stuff(args, argc, name);
+                    parser_free(p);
+                    exit(99);
+                }
+                args = tmp;
+                cap = newCap;
+            }
+            args[argc] = arg;
+            argc++;
+            
+            if (p->cur.type != TOK_COMMA) {
+                break;
+            }
+            parser_advance(p);
+        }
+    }
+        
+    if (p->cur.type != TOK_RPAREN) {
+        free_func_stuff(args, argc, name);
+        parser_free(p);
+        exit(2);
+    }
+    parser_advance(p);
+
+    Expr *ret = expr_new_func(name, args, argc, line);
+    free(name);
+    if (ret == NULL) {
+        free_func_stuff(args, argc, NULL);
+        exit(99);
+    }
+    return ret;
+}
+
