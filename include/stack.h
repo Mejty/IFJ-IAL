@@ -20,6 +20,7 @@ typedef enum { // serazeni podle priorit ze zadani
 typedef struct {
     PSASymbol sym;
     Expr *node; // ukazatel na AST uzel vyrazu
+    int line;
 } StackItem;
 
 typedef struct {
