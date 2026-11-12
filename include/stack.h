@@ -35,6 +35,6 @@ bool stack_push(Stack *s, StackItem item); // pushne na vrchol zasobniku
 bool stack_pop(Stack *s, StackItem *ret); // popne vrchol a vrati prvek
 StackItem *stack_top(Stack *s); // vrati vrchol zasobniku
 StackItem *stack_top_terminal(Stack *s); // vrati nejvrchnejsi terminal
-bool stack_insert_after_top_terminal(Stack *s); // vlozi zarazku < za nejvrchnejsi terminal
+bool stack_insert_stop_after_top_terminal(Stack *s); // vlozi zarazku < za nejvrchnejsi terminal
 
 #endif

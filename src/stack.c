@@ -81,7 +81,7 @@ StackItem *stack_top_terminal(Stack *s) {
     return NULL;
 }
 
-bool stack_insert_after_top_terminal(Stack *s) {
+bool stack_insert_stop_after_top_terminal(Stack *s) {
     int index = -1;
     for (int i = (int) s->size - 1; i >= 0; i--) {
         if (s->items[i].sym < SYM_E) { // je to terminal
