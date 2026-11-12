@@ -6,11 +6,7 @@
 bool stack_init(Stack *s) {
     StackItem *tmp = (StackItem *) malloc(sizeof(StackItem) * STACK_INIT_CAP);
     if (tmp == NULL) {
-        s->size = 0;
-        s->cap = 0;
-        s->items = NULL;
-        //todo vypsat stderr
-        return false;
+        exit(99);
     }
     s->size = 0;
     s->cap = STACK_INIT_CAP;
@@ -37,8 +33,7 @@ static bool stack_realloc_times_2(Stack *s) {
     StackItem *tmp = realloc(s->items, sizeof(StackItem) * tmpcap);
 
     if (tmp == NULL) {
-        //todo vypsat stderr
-        return false;
+        exit(99);
     }
     s->cap = tmpcap;
     s->items = tmp;
@@ -57,7 +52,7 @@ bool stack_push(Stack *s, StackItem item) {
 
 bool stack_pop(Stack *s, StackItem *ret) {
     if (s->size == 0) {
-        //todo vypsat stderr
+        fprintf(stderr, "Cant pop from stack with size of 0\n");
         return false;
     }
     s->size--;
@@ -70,7 +65,7 @@ bool stack_pop(Stack *s, StackItem *ret) {
 
 StackItem *stack_top(Stack *s) {
     if (s->size == 0) {
-        //todo vypsat stderr
+        fprintf(stderr, "Cant return top from stack with size of 0\n");
         return NULL;
     }
     return &s->items[s->size - 1];
@@ -95,7 +90,6 @@ bool stack_insert_after_top_terminal(Stack *s) {
         }
     }
     if (index == -1) {
-        //todo vypsat stderr
         return false;
     }
     
