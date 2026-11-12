@@ -30,6 +30,8 @@ typedef enum {
     TYPE_DOUBLE,
     TYPE_STR,
     TYPE_UNIT,
+    TYPE_BOOL,
+    TYPE_UNKNOWN
 } DataType;
 
 /**

@@ -3,10 +3,9 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include "ast.h"
 
 #define STACK_INIT_CAP 16
-
-typedef struct Expr Expr;
 
 typedef enum { // serazeni podle priorit ze zadani
     SYM_UNARY_MINUS, 
@@ -14,7 +13,7 @@ typedef enum { // serazeni podle priorit ze zadani
     SYM_PLUS, SYM_MINUS, 
     SYM_LT, SYM_LE, SYM_GT, SYM_GE, 
     SYM_EQ, SYM_NEQ, 
-    SYM_END, SYM_ID, SYM_LPAREN, SYM_RPAREN,
+    SYM_END, SYM_ID, SYM_LPAREN, SYM_RPAREN, // $ id ( )
     SYM_E, SYM_STOP // neterminal E a zarazka < (> neni potreba protoze zpusobi okamzitou redukci)
 } PSASymbol;
 
