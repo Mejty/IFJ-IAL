@@ -1,5 +1,6 @@
 #include "../include/stack.h"
 #include "../include/token.h"
+#include "../include/ast.h"
 #include <stdlib.h>
 
 typedef enum { PSA_ERR, PSA_LT, PSA_EQ, PSA_GT } PSARel;
