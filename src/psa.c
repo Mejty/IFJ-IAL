@@ -1,4 +1,6 @@
 #include "../include/stack.h"
+#include "../include/token.h"
+#include <stdlib.h>
 
 typedef enum { PSA_ERR, PSA_LT, PSA_EQ, PSA_GT } PSARel;
 
@@ -57,5 +59,39 @@ static PSASymbol token_to_sym(Token *t, PSASymbol prev, int lParenCount) {
     }
 }
 
+static bool is_operator(PSASymbol s) {
+    return s >= SYM_MUL && s <= SYM_NEQ;
+}
+
+static bool reduce(Stack *s) {
+    int end = (int) s->size - 1;
+    while (end >= 0 && s->items[end].sym != SYM_STOP) {
+        end--;
+    }
+    if (end < 0) {
+        return false;
+    }
+
+    StackItem *handle = &s->items[end + 1];
+    int count = (int) s->size - 1 - end;
+    Expr *e = NULL;
+
+    if (count == 1 && handle[0].sym == SYM_ID) { // E :: id
+        e = handle[0].node;
+    } else if (count == 2 && handle[0].sym == SYM_UNARY_MINUS && handle[1].sym == SYM_E) { // E :: -E
+        // new unary
+    } else if (count == 3 && handle[0].sym == SYM_E && is_operator(handle[1].sym) && handle[2].sym == SYM_E) { // E :: E op E
+        // new binary
+    } else if (count == 3 && handle[0].sym == SYM_LPAREN && handle[1].sym == SYM_E && handle[2].sym == SYM_RPAREN) { // E :: (E)
+        e = handle[1].node;
+    } else {
+        return false;
+    }
+    if (e == NULL) {
+        exit(99);
+    }
+    
+    s->size = (size_t) end;
+    StackItem item = {SYM_E, e};
     return stack_push(s, item);
 }
