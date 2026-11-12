@@ -102,6 +102,7 @@ bool stack_insert_after_top_terminal(Stack *s) {
 
     s->items[index + 1].sym = SYM_STOP;
     s->items[index + 1].node = NULL;
+    s->items[index + 1].line = 0;
     s->size++;
     return true;
 }
