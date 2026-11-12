@@ -1,4 +1,5 @@
 #include "../include/stack.h"
+#include "../include/psa.h"
 #include "../include/token.h"
 #include "../include/ast.h"
 #include <stdlib.h>
@@ -64,6 +65,24 @@ static bool is_operator(PSASymbol s) {
     return s >= SYM_MUL && s <= SYM_NEQ;
 }
 
+static Op symbol_to_op(PSASymbol sym) {
+    switch (sym) {
+    case SYM_MUL: return OP_MUL;
+    case SYM_DIV: return OP_DIV;
+    case SYM_PLUS: return OP_PLUS;
+    case SYM_MINUS: return OP_MINUS;
+    case SYM_LT: return OP_LT;
+    case SYM_LE: return OP_LE;
+    case SYM_GT: return OP_GT;
+    case SYM_GE: return OP_GE;
+    case SYM_EQ: return OP_EQ;
+    case SYM_NEQ: return OP_NEQ;
+    default:
+        break;
+    }
+    return OP_NEG; // nemelo by nastat
+}
+
 static bool reduce(Stack *s) {
     int end = (int) s->size - 1;
     while (end >= 0 && s->items[end].sym != SYM_STOP) {
@@ -80,9 +99,9 @@ static bool reduce(Stack *s) {
     if (count == 1 && handle[0].sym == SYM_ID) { // E :: id
         e = handle[0].node;
     } else if (count == 2 && handle[0].sym == SYM_UNARY_MINUS && handle[1].sym == SYM_E) { // E :: -E
-        // new unary
+        e = expr_new_unary(OP_NEG, handle[1].node, handle[0].line);
     } else if (count == 3 && handle[0].sym == SYM_E && is_operator(handle[1].sym) && handle[2].sym == SYM_E) { // E :: E op E
-        // new binary
+        e = expr_new_binary(handle[0].node, symbol_to_op(handle[1].sym), handle[2].node, handle[1].line);
     } else if (count == 3 && handle[0].sym == SYM_LPAREN && handle[1].sym == SYM_E && handle[2].sym == SYM_RPAREN) { // E :: (E)
         e = handle[1].node;
     } else {
@@ -93,6 +112,6 @@ static bool reduce(Stack *s) {
     }
     
     s->size = (size_t) end;
-    StackItem item = {SYM_E, e};
+    StackItem item = {SYM_E, e, e->line};
     return stack_push(s, item);
 }
