@@ -79,3 +79,70 @@ Expr *expr_new_id(const char *value, int line) {
     return e;
 }
 
+Expr *expr_new_unary(Op op, Expr *operand, int line) {
+    Expr *e = expr_alloc(EXPR_UNARY, line);
+    if (e == NULL) {
+        return NULL;
+    }
+    e->data.unary.op = op;
+    e->data.unary.operand = operand;
+    return e;
+}
+
+Expr *expr_new_binary(Expr *left, Op op, Expr *right, int line) {
+    Expr *e = expr_alloc(EXPR_BINARY, line);
+    if (e == NULL) {
+        return NULL;
+    }
+    e->data.binary.op = op;
+    e->data.binary.left = left;
+    e->data.binary.right = right;
+    return e;
+}
+
+Expr *expr_new_func(const char *name, Expr **args, size_t argc, int line) {
+    Expr *e = expr_alloc(EXPR_FUNC, line);
+    if (e == NULL) {
+        return NULL;
+    }
+    e->data.func.name = string_copy(name);
+    if (e->data.func.name == NULL) {
+        free(e);
+        return NULL;
+    }
+    e->data.func.argc = argc;
+    e->data.func.args = args;
+    
+    return e;
+}
+
+void expr_free(Expr *e) {
+    if (e == NULL) {
+        return;
+    }
+    switch (e->exprType) {
+        case EXPR_STRING:
+            free(e->data.string_value);
+            break;
+        case EXPR_ID:
+            free(e->data.name);
+            break;
+        case EXPR_UNARY:
+            expr_free(e->data.unary.operand);
+            break;
+        case EXPR_BINARY:
+            expr_free(e->data.binary.left);
+            expr_free(e->data.binary.right);
+            break;
+        case EXPR_FUNC:
+            for (size_t i = 0; i < e->data.func.argc; i++) {
+                expr_free(e->data.func.args[i]);
+            }
+            free(e->data.func.args);
+            free(e->data.func.name);
+            break;
+        default:
+            break;
+    }
+    free(e);
+}
