@@ -23,7 +23,6 @@
 #define SCOPE_H
 
 #include "symbol_data.h"
-#include "symtable.h"
 
 /**
  * @brief Správce hierarchie scope
@@ -38,14 +37,11 @@ typedef struct Scope Scope;
 /**
  * @brief Inicializuje správce scope s již vytvořenou globální tabulkou symbolů
  *
- * Globální tabulka zůstává vnějšímu volajícímu; správce ji neuvolňuje.
- *
  * @param[out] manager Ukazatel na správce, který se má inicializovat.
- * @param[in] glob_symtable Ukazatel na globální tabulku symbolů.
  * @retval true Inicializace proběhla úspěšně.
  * @retval false Byl předán neplatný ukazatel.
  */
-bool scope_manager_init(ScopeManager* manager, Symtable* glob_symtable);
+bool scope_manager_init(ScopeManager* manager);
 
 /**
  * @brief Vytvoří a aktivuje nový vnořený scope
