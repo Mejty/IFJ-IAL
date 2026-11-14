@@ -115,7 +115,7 @@ bool scope_insert_var(ScopeManager* manager, const char* name, VarAttrib attr) {
 }
 
 bool scope_insert_func(ScopeManager* manager, const char* name, FuncAttrib attr) {
-    if (manager == NULL || name == NULL) {
+    if (manager == NULL || name == NULL || manager->global_table == NULL) {
         return false;
     }
 
