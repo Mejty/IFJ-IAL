@@ -100,7 +100,7 @@ bool scope_insert_func(ScopeManager* manager, const char* name, FuncAttrib attr)
  * @param[in] name Název proměnné.
  * @param[in] attr Atributy proměnné.
  * @retval true Proměnnou se podařilo vložit.
- * @retval false Byl předán neplatný ukazatel nebo proměnnou nebylo možné vložit.
+ * @retval false Byl předán neplatný ukazatel, manager nemá aktivní scope nebo proměnnou nebylo možné vložit.
  */
 bool scope_insert_var(ScopeManager* manager, const char* name, VarAttrib attr);
 
