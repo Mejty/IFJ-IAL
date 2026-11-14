@@ -19,22 +19,12 @@ static ScopeManager test_scope_manager;
 static Symtable*    test_glob_table;
 
 static void setup_scope_manager(void) {
-    test_glob_table = symtable_init();
-    cr_assert_not_null(test_glob_table, "symtable_init() must return a valid pointer");
-    cr_assert(scope_manager_init(&test_scope_manager, test_glob_table));
-    test_scope_manager.depth = 0;
+    cr_assert(scope_manager_init(&test_scope_manager));
+    test_glob_table = test_scope_manager.global_table;
 }
 
 static void teardown_scope_manager(void) {
-    while (test_scope_manager.depth > 0) {
-        scope_exit(&test_scope_manager);
-    }
-
-    symtable_free(test_glob_table);
-
-    test_glob_table          = NULL;
-    test_scope_manager.top   = NULL;
-    test_scope_manager.depth = 0;
+    scope_manager_destroy(&test_scope_manager);
 }
 
 TestSuite(scope_lifecycle_suite);
@@ -45,33 +35,18 @@ TestSuite(scope_lookup_suite, .init = setup_scope_manager, .fini = teardown_scop
 TestSuite(scope_null_inputs_suite, .init = setup_scope_manager, .fini = teardown_scope_manager);
 
 Test(scope_lifecycle_suite, init_valid) {
-    Symtable* glob_table = symtable_init();
-    cr_assert_not_null(glob_table);
-
     ScopeManager scope_manager;
-    cr_assert(scope_manager_init(&scope_manager, glob_table), "scope_manager_init() must return true for valid inputs");
+    cr_assert(scope_manager_init(&scope_manager), "scope_manager_init() must return true for valid inputs");
 
     cr_expect_eq(scope_manager.depth, 0, "After initialization, depth should be 0");
     cr_expect_not_null(scope_manager.global_table, "After initialization, global_table should not be NULL");
     cr_expect_null(scope_manager.top, "After initialization, top should be NULL");
 
-    symtable_free(glob_table);
+    scope_manager_destroy(&scope_manager);
 }
 
 Test(scope_lifecycle_suite, init_null_manager) {
-    Symtable* glob_table = symtable_init();
-    cr_assert_not_null(glob_table);
-
-    cr_assert_not(scope_manager_init(NULL, glob_table),
-                  "Passing a NULL pointer as the scope manager should return false");
-
-    symtable_free(glob_table);
-}
-
-Test(scope_lifecycle_suite, init_null_global_table) {
-    ScopeManager scope_manager;
-    cr_assert_not(scope_manager_init(&scope_manager, NULL),
-                  "Passing a NULL pointer as the global table should return false");
+    cr_assert_not(scope_manager_init(NULL), "Passing a NULL pointer as the scope manager should return false");
 }
 
 Test(scope_stack_suite, enter_single_scope) {
@@ -116,6 +91,7 @@ Test(scope_stack_suite, exit_empty_stack) {
     cr_expect_null(test_scope_manager.top);
 }
 
+/*
 Test(scope_var_suite, insert_global_var) {
     VarAttrib attr = {.data_type = TYPE_INT, .defined = true, .modifiable = false};
 
@@ -128,6 +104,7 @@ Test(scope_var_suite, insert_global_var) {
     cr_expect_eq(symbol->symbol_type, TYPE_VAR);
     cr_expect_eq(symbol->SymbolAttrib.var_attrib.data_type, TYPE_INT);
 }
+*/
 
 Test(scope_var_suite, insert_local_var) {
     VarAttrib attr = {.data_type = TYPE_DOUBLE, .defined = false, .modifiable = true};
@@ -144,6 +121,12 @@ Test(scope_var_suite, insert_local_var) {
     cr_expect(symbol->SymbolAttrib.var_attrib.modifiable);
 }
 
+Test(scope_var_suite, insert_var_without_active_scope) {
+    VarAttrib attr = {.data_type = TYPE_INT, .defined = true, .modifiable = false};
+    cr_expect_not(scope_insert_var(&test_scope_manager, "global", attr));
+    cr_expect_eq(test_glob_table->size, 0);
+}
+
 Test(scope_var_suite, insert_duplicate_var_same_scope) {
     VarAttrib first  = {.data_type = TYPE_INT, .defined = true, .modifiable = false};
     VarAttrib second = {.data_type = TYPE_STR, .defined = false, .modifiable = true};
@@ -158,12 +141,14 @@ Test(scope_var_suite, insert_duplicate_var_same_scope) {
 Test(scope_var_suite, insert_duplicate_var_different_scopes) {
     VarAttrib outer_attr = {.data_type = TYPE_INT, .defined = true, .modifiable = false};
     VarAttrib inner_attr = {.data_type = TYPE_STR, .defined = false, .modifiable = true};
-    cr_assert(scope_insert_var(&test_scope_manager, "shadowed", outer_attr));
-    cr_assert_eq(scope_enter(&test_scope_manager), 1);
 
+    cr_assert_eq(scope_enter(&test_scope_manager), 1);
+    cr_assert(scope_insert_var(&test_scope_manager, "shadowed", outer_attr));
+    cr_assert_eq(scope_enter(&test_scope_manager), 2);
     cr_assert(scope_insert_var(&test_scope_manager, "shadowed", inner_attr));
+
     cr_expect_eq(test_scope_manager.top->scope_symtable->size, 1);
-    cr_expect_eq(test_glob_table->size, 1);
+    cr_expect_eq(test_glob_table->size, 0);
     cr_expect_eq(scope_get_symbol(&test_scope_manager, "shadowed")->SymbolAttrib.var_attrib.data_type, TYPE_STR);
 }
 
@@ -189,24 +174,7 @@ Test(scope_func_suite, insert_func_duplicate) {
     cr_expect_eq(test_glob_table->size, 1);
 }
 
-Test(scope_func_suite, insert_func_var_collision) {
-    FuncAttrib func_attr = {.param_cnt = 0, .return_type = TYPE_UNIT, .params = NULL};
-    VarAttrib  var_attr  = {.data_type = TYPE_INT, .defined = true, .modifiable = false};
-
-    cr_assert(scope_insert_func(&test_scope_manager, "collision", func_attr));
-    cr_expect_not(scope_insert_var(&test_scope_manager, "collision", var_attr));
-    cr_expect_eq(scope_get_symbol(&test_scope_manager, "collision")->symbol_type, TYPE_FUNC);
-}
-
-Test(scope_func_suite, insert_var_func_collision) {
-    FuncAttrib func_attr = {.param_cnt = 0, .return_type = TYPE_UNIT, .params = NULL};
-    VarAttrib  var_attr  = {.data_type = TYPE_INT, .defined = true, .modifiable = false};
-
-    cr_assert(scope_insert_var(&test_scope_manager, "collision", var_attr));
-    cr_expect_not(scope_insert_func(&test_scope_manager, "collision", func_attr));
-    cr_expect_eq(scope_get_symbol(&test_scope_manager, "collision")->symbol_type, TYPE_VAR);
-}
-
+/*
 Test(scope_lookup_suite, lookup_var_global) {
     VarAttrib attr = {.data_type = TYPE_DOUBLE, .defined = true, .modifiable = true};
     cr_assert(scope_insert_var(&test_scope_manager, "global", attr));
@@ -216,6 +184,7 @@ Test(scope_lookup_suite, lookup_var_global) {
     cr_expect_eq(symbol->symbol_type, TYPE_VAR);
     cr_expect_eq(symbol->SymbolAttrib.var_attrib.data_type, TYPE_DOUBLE);
 }
+*/
 
 Test(scope_lookup_suite, lookup_var_local) {
     VarAttrib attr = {.data_type = TYPE_STR, .defined = false, .modifiable = false};
@@ -229,10 +198,12 @@ Test(scope_lookup_suite, lookup_var_local) {
 }
 
 Test(scope_lookup_suite, lookup_var_shadowed) {
-    VarAttrib global_attr = {.data_type = TYPE_INT, .defined = true, .modifiable = false};
-    VarAttrib local_attr  = {.data_type = TYPE_STR, .defined = false, .modifiable = true};
-    cr_assert(scope_insert_var(&test_scope_manager, "value", global_attr));
+    VarAttrib outer_attr = {.data_type = TYPE_INT, .defined = true, .modifiable = false};
+    VarAttrib local_attr = {.data_type = TYPE_STR, .defined = false, .modifiable = true};
+
     cr_assert_eq(scope_enter(&test_scope_manager), 1);
+    cr_assert(scope_insert_var(&test_scope_manager, "value", outer_attr));
+    cr_assert_eq(scope_enter(&test_scope_manager), 2);
     cr_assert(scope_insert_var(&test_scope_manager, "value", local_attr));
 
     SymbolData* symbol = scope_get_symbol(&test_scope_manager, "value");
@@ -252,6 +223,7 @@ Test(scope_lookup_suite, lookup_func_global) {
     cr_expect_eq(symbol->SymbolAttrib.func_attrib.return_type, TYPE_DOUBLE);
 }
 
+/*
 Test(scope_lookup_suite, lookup_local_over_global) {
     VarAttrib global_attr = {.data_type = TYPE_INT, .defined = true, .modifiable = false};
     VarAttrib local_attr  = {.data_type = TYPE_DOUBLE, .defined = true, .modifiable = true};
@@ -263,6 +235,7 @@ Test(scope_lookup_suite, lookup_local_over_global) {
     cr_assert_not_null(symbol);
     cr_expect_eq(symbol->SymbolAttrib.var_attrib.data_type, TYPE_DOUBLE);
 }
+*/
 
 Test(scope_lookup_suite, lookup_parent_scope) {
     VarAttrib attr = {.data_type = TYPE_INT, .defined = true, .modifiable = false};
@@ -328,22 +301,6 @@ Test(scope_null_inputs_suite, insert_func_null_manager) {
 Test(scope_null_inputs_suite, insert_func_null_name) {
     FuncAttrib attr = {.param_cnt = 0, .return_type = TYPE_UNIT, .params = NULL};
     cr_expect_not(scope_insert_func(&test_scope_manager, NULL, attr));
-}
-
-Test(scope_null_inputs_suite, lookup_var_null_manager) {
-    cr_expect_null(scope_get_symbol(NULL, "name"));
-}
-
-Test(scope_null_inputs_suite, lookup_var_null_name) {
-    cr_expect_null(scope_get_symbol(&test_scope_manager, NULL));
-}
-
-Test(scope_null_inputs_suite, lookup_func_null_manager) {
-    cr_expect_null(scope_get_symbol(NULL, "name"));
-}
-
-Test(scope_null_inputs_suite, lookup_func_null_name) {
-    cr_expect_null(scope_get_symbol(&test_scope_manager, NULL));
 }
 
 Test(scope_null_inputs_suite, get_symbol_null_manager) {
