@@ -19,8 +19,8 @@
     Dokumentaci jsem si prošel, interface jsem vytvořil já
 */
 
-#ifndef SCOPE_H
-#define SCOPE_H
+#ifndef SCOPE_MANAGER_H
+#define SCOPE_MANAGER_H
 
 #include "symbol_data.h"
 
@@ -35,13 +35,24 @@ typedef struct ScopeManager ScopeManager;
 typedef struct Scope Scope;
 
 /**
- * @brief Inicializuje správce scope s již vytvořenou globální tabulkou symbolů
+ * @brief Inicializuje správce scope a vytvoří globální tabulku symbolů
  *
  * @param[out] manager Ukazatel na správce, který se má inicializovat.
  * @retval true Inicializace proběhla úspěšně.
  * @retval false Byl předán neplatný ukazatel.
  */
 bool scope_manager_init(ScopeManager* manager);
+
+/**
+ * @brief Zničí správce scope a uvolní veškerou alokovanou paměť
+ *
+ * Uvolní všechny aktivní scope v hierarchii včetně jejich tabulek symbolů
+ * a také globální tabulku symbolů. Po zavolání musí být správce
+ * před dalším použitím znovu inicializován funkcí scope_manager_init().
+ *
+ * @param[in,out] manager Ukazatel na správce scope.
+ */
+void scope_manager_destroy(ScopeManager* manager);
 
 /**
  * @brief Vytvoří a aktivuje nový vnořený scope
@@ -83,9 +94,7 @@ SymbolData* scope_get_symbol(ScopeManager* manager, const char* name);
 bool scope_insert_func(ScopeManager* manager, const char* name, FuncAttrib attr);
 
 /**
- * @brief Vloží proměnnou do aktuálního scope, případně do globální tabulky
- *
- * Pokud není aktivní žádný scope, vloží proměnnou do globální tabulky.
+ * @brief Vloží proměnnou do aktuálního scope
  *
  * @param[in] manager Ukazatel na správce scope.
  * @param[in] name Název proměnné.
