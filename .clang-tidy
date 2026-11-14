@@ -1,8 +1,8 @@
 Checks: >
-  -,
-  clang-analyzer-,
+  -*,
+  clang-analyzer-*,
   -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
-  bugprone-,
+  bugprone-*,
   -bugprone-easily-swappable-parameters,
   -bugprone-assignment-in-if-condition,
   cert-err33-c,
@@ -14,22 +14,21 @@ Checks: >
   readability-identifier-naming,
   readability-inconsistent-declaration-parameter-name,
   readability-misleading-indentation
-WarningsAsErrors: 'clang-analyzer-,bugprone-,cert-'
+WarningsAsErrors: 'clang-analyzer-*,bugprone-*,cert-*'
 CheckOptions:
-
-- key: readability-function-cognitive-complexity.Threshold
-  value: 40
-- key: readability-identifier-naming.FunctionCase
-  value: lower_case
-- key: readability-identifier-naming.VariableCase
-  value: lower_case
-- key: readability-identifier-naming.ParameterCase
-  value: lower_case
-- key: readability-identifier-naming.TypedefCase
-  value: CamelCase
-- key: readability-identifier-name.StructCase
-  value: CamelCase
-- key: readability-identifier-naming.EnumConstantCase
-- value: UPPER_CASE
-- key: readability-identifier-naming.MacroDefinitionCase
-- value: UPPER_CASE
+  - key: readability-function-cognitive-complexity.Threshold
+    value: 40
+  - key: readability-identifier-naming.FunctionCase
+    value: lower_case
+  - key: readability-identifier-naming.VariableCase
+    value: lower_case
+  - key: readability-identifier-naming.ParameterCase
+    value: lower_case
+  - key: readability-identifier-naming.TypedefCase
+    value: CamelCase
+  - key: readability-identifier-naming.StructCase
+    value: CamelCase
+  - key: readability-identifier-naming.EnumConstantCase
+    value: UPPER_CASE
+  - key: readability-identifier-naming.MacroDefinitionCase
+    value: UPPER_CASE
