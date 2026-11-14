@@ -17,7 +17,7 @@
 #include "../src/symtable_internal.h"
 #include <criterion/criterion.h>
 
-#define ARR_LEN(arr) (sizeof((arr)) / sizeof(arr[0]))
+#define ARR_LEN(arr) (sizeof((arr)) / sizeof((arr)[0]))
 
 static Symtable* test_symtable;
 
