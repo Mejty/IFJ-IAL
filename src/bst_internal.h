@@ -11,16 +11,16 @@
 typedef struct TreeNode TreeNode;
 
 struct TreeNode {
-    char* key;
-    void* value;
-    int height;
+    char*     key;
+    void*     value;
+    int       height;
     TreeNode* right;
     TreeNode* left;
 };
 
 struct ADT_BST {
     TreeNode* root;
-    unsigned num_of_nodes;
+    unsigned  num_of_nodes;
 };
 
 #endif
