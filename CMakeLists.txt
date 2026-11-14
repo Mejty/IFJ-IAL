@@ -16,6 +16,7 @@ find_program(CLANG_FORMAT_BIN NAMES clang-format)
 set(LIB_SOURCES
     src/symtable.c
     src/bst.c
+    src/scope_manager.c
 )
 
 # Vytvoření hlavního programu

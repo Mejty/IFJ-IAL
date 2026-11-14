@@ -4,17 +4,41 @@
 #include "symtable.h"
 #include <stdlib.h>
 
-bool scope_manager_init(ScopeManager* manager, Symtable* glob_symtable) {
-    if (manager == NULL || glob_symtable == NULL) {
+bool scope_manager_init(ScopeManager* manager) {
+    if (manager == NULL) {
         return false;
     }
 
-    // funkce bude prijimat glob_symtable, ktery uz bude deklravony dopredu a bude obsahovat built-in funkce
-    manager->global_table = glob_symtable;
+    Symtable* glob_table = symtable_init();
+    if (!glob_table) {
+        return false;
+    }
+
+    // TODO: call fill_with_builtins() nad symtable
+
+    manager->global_table = glob_table;
     manager->top          = NULL;
     manager->depth        = 0;
 
     return true;
+}
+
+void scope_manager_destroy(ScopeManager* manager) {
+    if (!manager) {
+        return;
+    }
+
+    while (manager->top) {
+        scope_exit(manager);
+    }
+
+    if (manager->global_table) {
+        symtable_free(manager->global_table);
+    }
+
+    manager->depth        = 0;
+    manager->global_table = NULL;
+    manager->top          = NULL;
 }
 
 int scope_enter(ScopeManager* manager) {
@@ -47,7 +71,7 @@ int scope_exit(ScopeManager* manager) {
         return -1;
     }
 
-    // pokud bude dalsi ukazatel NULL == (depth == 1), tak se jenom dale prepise do top
+    // parent muze byt NULL po odejiti ze scopu; v tom pripade se prepise NULL do TOP
     Scope* parent_scope = manager->top->parent;
 
     symtable_free(manager->top->scope_symtable);
@@ -66,32 +90,28 @@ SymbolData* scope_get_symbol(ScopeManager* manager, const char* name) {
     }
 
     SymbolData* result;
-    if (manager->top != NULL) {
-        Scope* cur_scope = manager->top;
+    Scope*      cur_scope = manager->top;
 
-        while (cur_scope) {
-            result = symtable_search(cur_scope->scope_symtable, name);
+    while (cur_scope) {
+        result = symtable_search(cur_scope->scope_symtable, name);
 
-            if (result) {
-                return result;
-            }
+        if (result) {
+            return result;
+        }
 
-            // posunuti se vys ve scope hierarchii
-            cur_scope = cur_scope->parent;
-        }    // end while
-    }    // if depth > 0
+        // posunuti se vys ve scope hierarchii
+        cur_scope = cur_scope->parent;
+    }    // end while
 
     return symtable_search(manager->global_table, name);
 }
 
 bool scope_insert_var(ScopeManager* manager, const char* name, VarAttrib attr) {
-    if (manager == NULL || name == NULL) {
+    if (manager == NULL || name == NULL || manager->top == NULL) {
         return false;
     }
 
-    Symtable* target = manager->top == NULL ? manager->global_table : manager->top->scope_symtable;
-
-    return symtable_insert_var(target, name, attr);
+    return symtable_insert_var(manager->top->scope_symtable, name, attr);
 }
 
 bool scope_insert_func(ScopeManager* manager, const char* name, FuncAttrib attr) {
