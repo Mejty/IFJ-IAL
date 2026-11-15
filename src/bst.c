@@ -183,6 +183,23 @@ static bool bst_insert_r(TreeNode** current_node, const char* key, void* data, B
     }
     return ok;
 }
+
+static TreeNode* bst_detach_min(TreeNode** curr_ptr) {
+    assert(curr_ptr != NULL && *curr_ptr != NULL);
+
+    TreeNode* curr = *curr_ptr;
+    if (curr->left == NULL) {
+        *curr_ptr   = curr->right;
+        curr->right = NULL;
+        return curr;
+    }
+
+    TreeNode* min_node = bst_detach_min(&curr->left);
+    bst_update_height(curr);
+    bst_balance_node(curr_ptr);
+    return min_node;
+}
+
 // speciální funkce pro smazání uzlu
 static void bst_delete_node(TreeNode** node_ptr, void (*free_func)(void* data), BST* tree) {
     assert(node_ptr != NULL && *node_ptr != NULL);
@@ -196,7 +213,7 @@ static void bst_delete_node(TreeNode** node_ptr, void (*free_func)(void* data), 
         return;
     }
 
-    if (node->left == NULL) {    // vymena za pravého potomka a smazani
+    if (node->left == NULL) {    // vymena za praveho potomka a smazani
         TreeNode* child = node->right;
         *node_ptr       = child;
 
@@ -206,7 +223,7 @@ static void bst_delete_node(TreeNode** node_ptr, void (*free_func)(void* data), 
         return;
     }
 
-    if (node->right == NULL) {    // vymena za pravého potomka a smazani
+    if (node->right == NULL) {    // vymena za leveho potomka a smazani
         TreeNode* child = node->left;
         *node_ptr       = child;
 
@@ -216,39 +233,20 @@ static void bst_delete_node(TreeNode** node_ptr, void (*free_func)(void* data), 
         return;
     }
 
-    // najde nejmenšího potomka v pravém podstromu
-    TreeNode** min_right_child_ptr = &node->right;
-    bool       cont                = true;
-    while (cont) {
-        if ((*min_right_child_ptr)->left == NULL) {
-            cont = false;
-        } else {
-            min_right_child_ptr = &(*min_right_child_ptr)->left;
-        }
-    }
+    // Uzel má oba potomky: odpojíme nejmenší uzel z pravého podstromu (včetně vyvážení)
+    TreeNode* successor = bst_detach_min(&node->right);
 
-    TreeNode* min_right_child = *min_right_child_ptr;
-    min_right_child->left     = node->left;
-    node->left                = NULL;
+    successor->left  = node->left;
+    successor->right = node->right;
+    *node_ptr        = successor;
 
-    if (min_right_child == node->right) {
-        node->right = NULL;
-        *node_ptr   = min_right_child;
+    node->left  = NULL;
+    node->right = NULL;
+    bst_free_node(node, free_func);
+    tree->num_of_nodes--;
 
-        bst_free_node(node, free_func);
-        tree->num_of_nodes--;
-        return;
-    }
-
-    TreeNode* temp         = node->right;
-    node->right            = min_right_child->right;
-    min_right_child->right = temp;
-    *min_right_child_ptr   = node;
-    *node_ptr              = min_right_child;
-
-    bst_delete_node(min_right_child_ptr, free_func, tree);
-
-    return;
+    bst_update_height(*node_ptr);
+    bst_balance_node(node_ptr);
 }
 // rekurzivní funkce pro odstranění uzlu ze stromu
 static bool bst_delete_r(TreeNode** current_node_ptr, const char* key, void (*free_func)(void* data), BST* tree) {
@@ -263,6 +261,10 @@ static bool bst_delete_r(TreeNode** current_node_ptr, const char* key, void (*fr
     int  cmp = strcmp(key, (current_node)->key);
     if (cmp == 0) {
         bst_delete_node(current_node_ptr, free_func, tree);
+        if (*current_node_ptr != NULL) {
+            bst_update_height(*current_node_ptr);
+            bst_balance_node(current_node_ptr);
+        }
         return true;
     }
 
