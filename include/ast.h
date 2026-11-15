@@ -2,7 +2,6 @@
 #define AST_H
 
 #include "symbol_data.h"
-#include <stdbool.h>
 #include <stddef.h>
 
 typedef enum {
@@ -36,32 +35,22 @@ typedef enum {
 
 typedef struct Expr Expr;
 
-struct Expr {
-    ExprType exprType;
-    int      line;
-    DataType dataType;
+typedef enum {
+    STMT_DECL,      // deklarace (val nebo var)
+    STMT_EXPR,      // vyraz parsovany pomoci psa
+    STMT_ASSIGN,    // id = expr
+    STMT_RETURN,
+    STMT_IF,
+    STMT_WHILE
+} StmtType;
 
-    union {
-        long long int_value;    // long long kvuli 64 bit hondote v IFJcode26
-        double    double_value;
-        char*     string_value;
-        char*     name;
-        struct {
-            Op    operator;
-            Expr* operand;
-        } unary;
-        struct {
-            Expr* left;
-            Op    operator;
-            Expr* right;
-        } binary;
-        struct {
-            char*  name;
-            Expr** args;
-            size_t argc;
-        } func;
-    } data;
-};
+typedef struct Stmt Stmt;
+
+typedef struct Block Block;
+
+typedef struct Func Func;
+
+typedef struct Prog Prog;
 
 Expr* expr_new_int(long long value, int line);
 Expr* expr_new_double(double value, int line);
@@ -72,5 +61,20 @@ Expr* expr_new_unary(Op operator, Expr * operand, int line);
 Expr* expr_new_binary(Expr* left, Op operator, Expr * right, int line);
 Expr* expr_new_func(const char* name, Expr** args, size_t argc, int line);
 void  expr_free(Expr* expr);
+
+Stmt*  stmt_new_decl(bool modifiable, const char* name, DataType type, Expr* value, int line);
+Stmt*  stmt_new_expr(Expr* value, int line);
+Stmt*  stmt_new_assign(const char* name, Expr* value, int line);
+Stmt*  stmt_new_return_value(Expr* value, int line);
+Stmt*  stmt_new_if(Expr* cond, Block* then_block, Block* else_block, int line);
+Stmt*  stmt_new_while(Expr* cond, Block* do_block, int line);
+void   stmt_free(Stmt* stmt);
+Block* block_new(size_t count, Stmt** statements);
+void   block_free(Block* block);
+Func*  func_new(bool is_main, char* name, FuncParam* params, unsigned param_count, DataType ret_type, Block* func_body,
+                int line);
+void   func_free(Func* func);
+Prog*  prog_new(Func** funcs, size_t count);
+void   prog_free(Prog* prog);
 
 #endif
