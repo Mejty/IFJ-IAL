@@ -1,4 +1,5 @@
-#include "ast_internal.h"
+#include "../include/ast.h"
+#include "../include/symbol_data.h"
 #include <stdlib.h>
 #include <string.h>
 
