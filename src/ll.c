@@ -1,6 +1,7 @@
 #include "../include/ll.h"
 #include "../include/psa.h"
 #include "../include/token.h"
+#include "ll_internal.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,14 +44,14 @@ static DataType parse_type(Parser* p) {    // pravidla 39 az 42
 }
 
 static DataType parse_opt_type(Parser* p) {
-    if (p->cur.type == TOK_COLON) {    // pravidlo 33
+    if (p->cur.type == TOK_COLON) {      // pravidlo 33
         parser_advance(p);
         return parse_type(p);
     }
-    return TYPE_UNKNOWN;               // pravidlo 34
+    return TYPE_UNKNOWN;                 // pravidlo 34
 }
 
-static void parse_prolog(Parser* p) {
+static void parse_prolog(Parser* p) {    // pravidlo 2
     expect(p, TOK_KW_IMPORT, "Expected import");
     if (p->cur.type == TOK_ID) {
         if (strcmp(p->cur.value.string_value, "ifj26") != 0) {
@@ -80,7 +81,7 @@ static FuncParam* parse_params(Parser* p, unsigned* count) {
             free(params);
             syntax_err(p, "Expected parameter name");
         }
-        char* name = strdup(p->cur.value.string_value);
+        char* name = strdup(p->cur.value.string_value);    // pravidlo 10
         if (name == NULL) {
             parser_free(p);
             exit(99);
@@ -108,15 +109,214 @@ static FuncParam* parse_params(Parser* p, unsigned* count) {
         params[*count].param_type = type;
         *count                    = *count + 1;
 
-        if (p->cur.type != TOK_COMMA) {
+        if (p->cur.type != TOK_COMMA) {     // pravidlo 12
             break;
         }
         parser_advance(p);
-        if (p->cur.type == TOK_RPAREN) {
+        if (p->cur.type == TOK_RPAREN) {    // konec parametru
             break;
         }
     }
     return params;
+}
+
+static void stmt_list_add(Parser* p, StmtList* list, Stmt* stmt) {
+    if (list->cap == list->count) {
+        size_t new_cap = (list->cap == 0) ? 4 : list->cap * 2;
+        Stmt** tmp     = (Stmt**)realloc((void*)list->items, sizeof(Stmt*) * new_cap);
+        if (tmp == NULL) {
+            stmt_free(stmt);
+            parser_free(p);
+            exit(99);
+        }
+        list->items = tmp;
+        list->cap   = new_cap;
+    }
+    list->items[list->count++] = stmt;
+}
+
+static Stmt* parse_expr_stmt(Parser* p, int line) {
+    Expr* e = psa_parse_expr(p);
+    Stmt* s = stmt_new_expr(e, line);
+    if (s == NULL) {
+        expr_free(e);
+        parser_free(p);
+        exit(99);
+    }
+    return s;
+}
+
+static Stmt* parse_simple_st(Parser* p) {
+    int line = p->cur.line_num;
+
+    if (p->cur.type == TOK_KW_VAR || p->cur.type == TOK_KW_VAL) {    // pravidla 22, 23
+        bool modifiable = false;
+        if (p->cur.type == TOK_KW_VAR) {
+            modifiable = true;
+        }
+        parser_advance(p);
+
+        if (p->cur.type != TOK_ID) {
+            syntax_err(p, "Expected variable name");
+        }
+        char* name = strdup(p->cur.value.string_value);
+        if (name == NULL) {
+            parser_free(p);
+            exit(99);
+        }
+        parser_advance(p);
+
+        DataType type = parse_opt_type(p);
+        expect(p, TOK_ASSIGN, "Expected = before expression");
+        Expr* e = psa_parse_expr(p);
+        Stmt* s = stmt_new_decl(modifiable, name, type, e, line);
+        free(name);
+        if (s == NULL) {
+            expr_free(e);
+            parser_free(p);
+            exit(99);
+        }
+        return s;
+    }
+
+    if (p->cur.type == TOK_KW_RETURN) {    // pravidlo 26
+        parser_advance(p);
+        Stmt* s;
+        if (p->cur.type == TOK_SEMICOLON || p->cur.type == TOK_EOL) {
+            s = stmt_new_return_value(NULL, line);
+            if (s == NULL) {
+                parser_free(p);
+                exit(99);
+            }
+        } else {
+            Expr* e = psa_parse_expr(p);
+            s       = stmt_new_return_value(e, line);
+            if (s == NULL) {
+                expr_free(e);
+                parser_free(p);
+                exit(99);
+            }
+        }
+        return s;
+    }
+
+    if (p->cur.type == TOK_ID) {                     // pravidla 24 nebo 25
+        if (parser_peek(p)->type == TOK_ASSIGN) {    // pravidlo 25
+            char* name = strdup(p->cur.value.string_value);
+            if (name == NULL) {
+                parser_free(p);
+                exit(99);
+            }
+
+            parser_advance(p);    // za id
+            parser_advance(p);    // za =
+
+            Expr* e = psa_parse_expr(p);
+            Stmt* s = stmt_new_assign(name, e, line);
+            free(name);
+            if (s == NULL) {
+                expr_free(e);
+                parser_free(p);
+                exit(99);
+            }
+            return s;
+        }
+
+        // pravidlo 24
+        return parse_expr_stmt(p, line);
+    }
+
+    if (p->cur.type == TOK_LPAREN || p->cur.type == TOK_INT || p->cur.type == TOK_DOUBLE || p->cur.type == TOK_STRING ||
+        p->cur.type == TOK_MINUS) {
+        return parse_expr_stmt(p, line);
+    }
+    syntax_err(p, "Not valid simple statement");
+}
+
+static Block* parse_block(Parser* p);
+
+static Block* parse_comp_body(Parser* p) {
+    expect(p, TOK_EOL, "Expected EOL before complex body");
+    return parse_block(p);
+}
+
+static Stmt* parse_complex_st(Parser* p) {
+    int line = p->cur.line_num;
+    if (p->cur.type == TOK_KW_WHILE) {    // pravidlo 27
+        parser_advance(p);
+        Expr* cond = psa_parse_expr(p);
+        expect(p, TOK_KW_DO, "Expected do after condition");
+        Block* do_block = parse_comp_body(p);
+        Stmt*  s        = stmt_new_while(cond, do_block, line);
+        if (s == NULL) {
+            block_free(do_block);
+            expr_free(cond);
+            parser_free(p);
+            exit(99);
+        }
+        return s;
+    }
+
+    if (p->cur.type == TOK_KW_IF) {                // pravidlo 28
+        parser_advance(p);
+        Expr* cond = psa_parse_expr(p);
+        expect(p, TOK_KW_THEN, "Expected then after condition");
+        Block* then_block = parse_comp_body(p);    // ma osetreni dedentu
+        expect(p, TOK_KW_ELSE, "Expected else after dedent of then block");
+        Block* else_block = parse_comp_body(p);
+        Stmt*  s          = stmt_new_if(cond, then_block, else_block, line);
+        if (s == NULL) {
+            block_free(then_block);
+            block_free(else_block);
+            expr_free(cond);
+            parser_free(p);
+            exit(99);
+        }
+        return s;
+    }
+
+    syntax_err(p, "Expected while or if");                            // nemelo by nastat
+}
+
+static void parse_line(Parser* p, StmtList* list) {
+    if (p->cur.type == TOK_KW_WHILE || p->cur.type == TOK_KW_IF) {    // pravidlo 19
+        stmt_list_add(p, list, parse_complex_st(p));
+        return;
+    }
+
+    stmt_list_add(p, list, parse_simple_st(p));                       // pravidlo 18
+    while (p->cur.type == TOK_SEMICOLON) {                            // pravidlo 20
+        parser_advance(p);
+        stmt_list_add(p, list, parse_simple_st(p));
+    }
+
+    expect(p, TOK_EOL, "Expected EOL after statement/statements");
+}
+
+static Block* parse_block(Parser* p) {
+    expect(p, TOK_INDENT, "Expected indented block");
+    StmtList list = {NULL, 0, 0};
+
+    parse_line(p, &list);                  // pravidlo 15
+
+    while (p->cur.type != TOK_DEDENT) {    // pravidlo 17
+        if (p->cur.type == TOK_EOF) {
+            syntax_err(p, "Unexpected EOF inside block");
+        }
+        parse_line(p, &list);              // pravidlo 16
+    }
+    expect(p, TOK_DEDENT, "Expected dedent after block");
+
+    Block* block = block_new(list.count, list.items);
+    if (block == NULL) {
+        for (size_t i = 0; i < list.count; i++) {
+            stmt_free(list.items[i]);
+        }
+        free((void*)list.items);
+        parser_free(p);
+        exit(99);
+    }
+    return block;
 }
 
 static Func* parse_func_decl(Parser* p) {
@@ -153,31 +353,28 @@ static Func* parse_func_decl(Parser* p) {
 
     Block* body = NULL;
     if (p->cur.type == TOK_EOL) {    // viceradkove telo funkce
-        // parse_block
-    } else {    // jednoradkove telo funkce
-        int   line = p->cur.line_num;
-        Expr* expr = psa_parse_expr(p);
+        parser_advance(p);
+        body = parse_block(p);
+    } else {                         // jednoradkove telo funkce
+        int   body_line = p->cur.line_num;
+        Expr* expr      = psa_parse_expr(p);
         expect(p, TOK_EOL, "Expected EOL after on line function");
-        Stmt** stmt = (Stmt**)malloc(sizeof(Stmt*));
+
+        Stmt* stmt = stmt_new_expr(expr, body_line);
         if (stmt == NULL) {
+            free(name);
             expr_free(expr);
             parser_free(p);
-            free(name);
-            exit(99);
-        }
-        stmt[0] = stmt_new_expr(expr, line);
-        if (stmt[0] == NULL) {
-            free((void*)stmt);
-            expr_free(expr);
-            parser_free(p);
-            free(name);
             exit(99);
         }
 
-        body = block_new(1, stmt);
+        StmtList list = {NULL, 0, 0};
+        stmt_list_add(p, &list, stmt);
+
+        body = block_new(list.count, list.items);
         if (body == NULL) {
-            stmt_free(stmt[0]);
-            free((void*)stmt);
+            stmt_free(stmt);
+            free((void*)list.items);
             parser_free(p);
             free(name);
             exit(99);
