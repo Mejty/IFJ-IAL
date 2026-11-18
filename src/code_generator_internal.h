@@ -11,4 +11,4 @@ typedef struct {
 
 char* generate_code(Prog* prog);
 
-#endif    // CODE_GENERATOR_H
+#endif
