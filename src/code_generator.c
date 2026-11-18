@@ -45,7 +45,7 @@ static void sb_add_string(StringBuffer* sb, const char* line) {
     }
 
     strlcat(sb->code, line, sb->size);
-    sb->length += line_length + 2;
+    sb->length += line_length;
 }
 
 // Vyrazy:
@@ -58,7 +58,7 @@ static char* var_to_str(const char* name, int frame) {
     if (!var)
         return NULL;
 
-    int a = snprintf(var, 3 + len + strlen(name) + 1, "%s%s%d", frame_str, name, frame);
+    int a = snprintf(var, 3 + len + strlen(name) + 1, "%s%s$%d", frame_str, name, frame);
     if (a < 0) {
         free(var);
         return NULL;
@@ -122,7 +122,6 @@ static char* str_to_str_literal(const char* str) {
             free(char_str);
         }
     }
-    sb_add_string(sb, "\0");
     return sb_to_string_and_free(sb);
 }
 
@@ -158,6 +157,7 @@ static void push_expr(StringBuffer* sb, Expr* expr) {
             push_expr(sb, expr->data.unary.operand);
 
             sb_add_string(sb, "SUBS\n");
+            break;
         }
         default: {
             break;
@@ -204,19 +204,13 @@ static void push_expr(StringBuffer* sb, Expr* expr) {
             break;
         }
         case OP_LE: {
-            sb_add_string(sb, "LTS\n");
-            push_expr(sb, expr->data.binary.left);
-            push_expr(sb, expr->data.binary.right);
-            sb_add_string(sb, "EQS\n");
-            sb_add_string(sb, "ORS\n");
+            sb_add_string(sb, "GTS\n");
+            sb_add_string(sb, "NOTS\n");
             break;
         }
         case OP_GE: {
-            sb_add_string(sb, "GTS\n");
-            push_expr(sb, expr->data.binary.left);
-            push_expr(sb, expr->data.binary.right);
-            sb_add_string(sb, "EQS\n");
-            sb_add_string(sb, "ORS\n");
+            sb_add_string(sb, "LTS\n");
+            sb_add_string(sb, "NOTS\n");
             break;
         }
         default: {
@@ -312,7 +306,7 @@ static void generate_while(StringBuffer* sb, Expr* cond, Block* do_block, const 
     free(while_start);
     free(while_end);
 }
-static void generate_if(StringBuffer* sb, Expr* cond, Block* do_block, const char* func_name,
+static void generate_if(StringBuffer* sb, Expr* cond, Block* if_block, Block* else_block, const char* func_name,
                         unsigned int* while_counter, unsigned int* if_counter) {
     char* if_else_start = label_name_to_str(func_name, *if_counter, "if", "else_start");
     char* if_end        = label_name_to_str(func_name, (*if_counter)++, "if", "end");
@@ -330,8 +324,8 @@ static void generate_if(StringBuffer* sb, Expr* cond, Block* do_block, const cha
     sb_add_string(sb, "CLEARS\n");
 
     // telo if
-    for (size_t i = 0; i < do_block->count; i++) {
-        Stmt* stmt = do_block->statements[i];
+    for (size_t i = 0; i < if_block->count; i++) {
+        Stmt* stmt = if_block->statements[i];
         generate_stmt(sb, stmt, func_name, while_counter, if_counter);
     }
 
@@ -346,8 +340,8 @@ static void generate_if(StringBuffer* sb, Expr* cond, Block* do_block, const cha
     sb_add_string(sb, "\n");
 
     // telo else
-    for (size_t i = 0; i < do_block->count; i++) {
-        Stmt* stmt = do_block->statements[i];
+    for (size_t i = 0; i < else_block->count; i++) {
+        Stmt* stmt = else_block->statements[i];
         generate_stmt(sb, stmt, func_name, while_counter, if_counter);
     }
 
@@ -370,7 +364,6 @@ static void generate_assign(StringBuffer* sb, char* name, Expr* expr, int frame)
     sb_add_string(sb, "POPS ");
     sb_add_string(sb, var);
     sb_add_string(sb, "\n");
-    sb_add_string(sb, "CLEARS\n");
     free(var);
 }
 static void generate_decl(StringBuffer* sb, char* name, Expr* expr, int frame) {
@@ -398,7 +391,7 @@ static void generate_stmt(StringBuffer* sb, Stmt* stmt, const char* func_name, u
         break;
     }
     case STMT_IF: {
-        generate_if(sb, stmt->data.if_stmt.cond, stmt->data.if_stmt.then_block, func_name, while_counter, if_counter);
+        generate_if(sb, stmt->data.if_stmt.cond, stmt->data.if_stmt.then_block, stmt->data.if_stmt.else_block, func_name, while_counter, if_counter);
         break;
     }
     case STMT_WHILE: {
