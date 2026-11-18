@@ -68,22 +68,22 @@ static char* var_to_str(const char* name, int frame) {
     return var;
 }
 static char* int_to_str(const char* format, int value) {
-            int len = snprintf(NULL, 0, format, value);
-            
-            char* num = malloc(len + 1);
-            if (!num) return NULL; // MEM ALOC FAIL
-            
-            int a = snprintf(num, len + 1, format, value);
+    int len = snprintf(NULL, 0, format, value);
+    
+    char* num = malloc(len + 1);
+    if (!num) return NULL; // MEM ALOC FAIL
+    
+    int a = snprintf(num, len + 1, format, value);
     
     return num;
 }
 static char* double_to_str(const char* format, double value) {
-            int len = snprintf(NULL, 0, format, value);
-            
-            char* num = malloc(len + 1);
-            if (!num) return NULL; // MEM ALOC FAIL
-            
-            int a = snprintf(num, len + 1, format, value);
+    int len = snprintf(NULL, 0, format, value);
+    
+    char* num = malloc(len + 1);
+    if (!num) return NULL; // MEM ALOC FAIL
+    
+    int a = snprintf(num, len + 1, format, value);
     
     return num;
 }
@@ -113,7 +113,6 @@ static char* str_to_str_literal(const char *str) {
     sb_add_string(sb, "\0");
     return sb_to_string_and_free(sb);
 }
-
 static void push_expr(StringBuffer* sb, Expr* expr) {
     char* value = NULL;
     switch (expr->exprType) {
@@ -231,7 +230,117 @@ static void push_expr(StringBuffer* sb, Expr* expr) {
     sb_add_string(sb, "\n");
 
 }
+// Navesti
+static char* label_name_to_str(const char* func_name, unsigned int block_type_counter, const char* block_type, char* block_part) {
+    StringBuffer* sb = sb_create(1024);
+    if (!sb) return NULL;
+    sb_add_string(sb, func_name);
+    if (block_type) {
+        char* counter_str = int_to_str("%d", (int)block_type_counter);
+        sb_add_string(sb, func_name);
+        sb_add_string(sb, "$");
+        sb_add_string(sb, block_type);
+        sb_add_string(sb, "$");
+        sb_add_string(sb, counter_str);
+        sb_add_string(sb, "$");
+        sb_add_string(sb, block_part);
+        free(counter_str);
+    }
+    return sb_to_string_and_free(sb);
+}
 
+static void generate_while(StringBuffer* sb, Expr* cond, Block* do_block, const char* func_name, unsigned int* while_counter, unsigned int* if_counter) {
+    char* while_start = label_name_to_str(func_name, *while_counter, "while", "start");
+    char* while_end = label_name_to_str(func_name, (*while_counter)++, "while", "end");
+
+    // LABEL while_start
+    sb_add_string(sb, "LABEL ");
+    sb_add_string(sb, while_start);
+    sb_add_string(sb, "\n");
+
+    // podminka
+    push_expr(sb, cond);
+    sb_add_string(sb, "PUSHS bool@false\n");
+
+    // JUMPIFEQ while_end
+    sb_add_string(sb, "JUMPIFEQ ");
+    sb_add_string(sb, while_end);
+    sb_add_string(sb, "\n");
+
+    // CLEARS
+    sb_add_string(sb, "CLEARS\n");
+
+    // telo
+    for (size_t i = 0; i < do_block->count; i++) {
+        Stmt* stmt = do_block->statements[i];
+        //generate_stmt(sb, stmt, func_name, while_counter, if_counter);
+    }
+
+    // JUMP while_start
+    sb_add_string(sb, "JUMP ");
+    sb_add_string(sb, while_start);
+    sb_add_string(sb, "\n");
+
+    // LABEL while_end
+    sb_add_string(sb, "LABEL ");
+    sb_add_string(sb, while_end);
+    sb_add_string(sb, "\n");
+
+    free(while_start);
+    free(while_end);
+}
+static void generate_if(StringBuffer* sb, Expr* cond, Block* do_block, const char* func_name, unsigned int* while_counter, unsigned int* if_counter) {
+    char* if_else_start = label_name_to_str(func_name, *if_counter, "if", "else_start");
+    char* if_end = label_name_to_str(func_name, (*if_counter)++, "if", "end");
+
+    
+    // podminka
+    push_expr(sb, cond);
+    sb_add_string(sb, "PUSHS bool@false\n");
+    
+    // JUMPIFEQ if_else_end
+    sb_add_string(sb, "JUMPIFEQ ");
+    sb_add_string(sb, if_else_start);
+    sb_add_string(sb, "\n");
+    
+    // CLEARS
+    sb_add_string(sb, "CLEARS\n");
+    
+    // telo if
+    for (size_t i = 0; i < do_block->count; i++) {
+        Stmt* stmt = do_block->statements[i];
+        //generate_stmt(sb, stmt, func_name, while_counter, if_counter);
+    }
+
+    // JUMP if_end
+    sb_add_string(sb, "JUMP ");
+    sb_add_string(sb, if_end);
+    sb_add_string(sb, "\n");
+
+    // LABEL if_else_start
+    sb_add_string(sb, "LABEL ");
+    sb_add_string(sb, if_else_start);
+    sb_add_string(sb, "\n");
+    
+    // telo else
+    for (size_t i = 0; i < do_block->count; i++) {
+        Stmt* stmt = do_block->statements[i];
+        //generate_stmt(sb, stmt, func_name, while_counter, if_counter);
+    }
+
+    // JUMP if_end
+    sb_add_string(sb, "JUMP ");
+    sb_add_string(sb, if_end);
+    sb_add_string(sb, "\n");
+
+    // LABEL if_end
+    sb_add_string(sb, "LABEL ");
+    sb_add_string(sb, if_end);
+    sb_add_string(sb, "\n");
+
+    free(if_else_start);
+    free(if_end);
+}
 static void generate_assign(StringBuffer* sb, char* name, Expr* expr, int frame) {
     push_expr(sb, expr);
     char* var = var_to_str(name, frame);
@@ -249,7 +358,6 @@ static void generate_decl(StringBuffer* sb, char* name, Expr* expr, int frame) {
     free(var);
     generate_assign(sb, name, expr, frame);
 }
-
 char* generate_code(Prog* prog) {
     StringBuffer* sb = sb_create(1024);
     if (!sb) return NULL;
