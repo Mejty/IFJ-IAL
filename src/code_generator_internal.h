@@ -7,7 +7,7 @@ typedef struct {
     char*  code;
     size_t length;
     size_t size;
-} CodeBuffer;
+} StringBuffer;
 
 char* generate_code(Prog* prog);
 

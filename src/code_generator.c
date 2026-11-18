@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#define FRAME 0
+
 static char* merge_strings(char* str1, char* str2) {
     int len = snprintf(NULL, 0, "%s%s", str1, str2);
     char* dest = malloc(len + 1);
@@ -11,192 +13,246 @@ static char* merge_strings(char* str1, char* str2) {
     return dest;
 }
 
-static CodeBuffer* cb_create(size_t initial_capacity) {
-    CodeBuffer* cb = malloc(sizeof(CodeBuffer));
-    if (!cb)
+static StringBuffer* sb_create(size_t initial_capacity) {
+    StringBuffer* sb = malloc(sizeof(StringBuffer));
+    if (!sb)
         return NULL;
 
-    cb->code = malloc(initial_capacity);
-    if (!cb->code) {
-        free(cb);
+    sb->code = malloc(initial_capacity);
+    if (!sb->code) {
+        free(sb);
         return NULL;
     }
 
-    cb->code[0] = '\0';
-    cb->length  = 0;
-    cb->size    = initial_capacity;
-    return cb;
+    sb->code[0] = '\0';
+    sb->length  = 0;
+    sb->size    = initial_capacity;
+    return sb;
 }
-static char* cb_to_string_and_free(CodeBuffer* cb) {
-    if (cb == NULL)
+static char* sb_to_string_and_free(StringBuffer* sb) {
+    if (sb == NULL)
         return NULL;
-    char* code = cb->code;
+    char* code = sb->code;
 
-    free(cb);
+    free(sb);
 
     return code;
 }
-static void cb_add_string(CodeBuffer* cb, const char* line) {
+static void sb_add_string(StringBuffer* sb, const char* line) {
     size_t line_length = strlen(line);
-    if (cb->length + line_length + 2 > cb->size) {
-        while (cb->length + line_length + 2 > cb->size) {
-            cb->size *= 2;
+    if (sb->length + line_length + 2 > sb->size) {
+        while (sb->length + line_length + 2 > sb->size) {
+            sb->size *= 2;
         }
-        char* new_code = realloc(cb->code, cb->size);
+        char* new_code = realloc(sb->code, sb->size);
         if (!new_code)
             return;    // MEM ALOC FAIL
-        cb->code = new_code;
+        sb->code = new_code;
     }
 
-    strlcat(cb->code, line, cb->size);
-    cb->length += line_length + 2;
+    strlcat(sb->code, line, sb->size);
+    sb->length += line_length + 2;
 }
 static 
 // Vyrazy:
-static char* add_var(CodeBuffer* cb, unsigned int* temp_counter, const char* name, const char* frame) {
-    if (!name) {
-        unsigned int len = snprintf(NULL, 0, "t%d", *temp_counter);
-        name = malloc(len + 1);
-        if (!name) return NULL;
-        int a = sprintf(name, "t%d", *temp_counter);
-        (*temp_counter)++;
-    }
+static char* var_to_str(const char* name, int frame) {
+    const char* frame_str = frame == 0 ? "GF@" : "LF@";
 
-    cb_add_string(cb, "DEFVAR ");
-    cb_add_string(cb, frame);
-    cb_add_string(cb, name);
-    cb_add_string(cb, "\n");
-    return name;
+    int len = snprintf(NULL, 0, "%d", frame);
+
+    char *var = malloc(3 + len + strlen(name) + 1);
+    if (!var) return NULL;
+
+    int a =snprintf(var, 3 + len + strlen(name) + 1, "%s%s%d",frame_str, name, frame);
+    
+    return var;
+}
+static char* int_to_str(const char* format, int value) {
+            int len = snprintf(NULL, 0, format, value);
+            
+            char* num = malloc(len + 1);
+            if (!num) return NULL; // MEM ALOC FAIL
+            
+            int a = snprintf(num, len + 1, format, value);
+    
+    return num;
+}
+static char* double_to_str(const char* format, double value) {
+            int len = snprintf(NULL, 0, format, value);
+            
+            char* num = malloc(len + 1);
+            if (!num) return NULL; // MEM ALOC FAIL
+            
+            int a = snprintf(num, len + 1, format, value);
+    
+    return num;
+}
+static char* str_to_str_literal(const char *str) {
+    StringBuffer* sb = sb_create(strlen(str) + 1);
+    sb_add_string(sb, "string@");
+    if (!sb) return NULL;
+    unsigned int i = 0;
+    char c = 0;
+    while (str[i] != '\0') {
+        c = str[i++];
+        if (c <= 32) {
+            int ascii_value = (int)c;
+            sb_add_string(sb, int_to_str("\\%03d", ascii_value));
+        }
+        else if (c == 92) sb_add_string(sb, "\\092");
+        else if (c == 35) sb_add_string(sb, "\\035");
+        else {
+            char* char_str = malloc(2);
+            if (!char_str) return NULL;
+            char_str[0] = c;
+            char_str[1] = '\0';
+            sb_add_string(sb, char_str);
+            free(char_str);
+        }
+    }
+    sb_add_string(sb, "\0");
+    return sb_to_string_and_free(sb);
 }
 
-static char* generate_expr(CodeBuffer* cb, Expr* expr, unsigned int* temp_counter, const char* result_name, const char* frame) {
+static void push_expr(StringBuffer* sb, Expr* expr) {
+    char* value = NULL;
     switch (expr->exprType) {
         case EXPR_INT: {
-            int len = snprintf(NULL, 0, "int@%lld", expr->data.int_value);
-            
-            char* result = malloc(len + 1);
-            if (!result) return NULL;
-            
-            int a = snprintf(result, len + 1, "int@%lld", expr->data.int_value);
-            return result;
+            value = int_to_str("int@%lld", (int)expr->data.int_value);
+            break;
         }
         case EXPR_DOUBLE: {
-            int len = snprintf(NULL, 0, "float@%a", expr->data.double_value);
-
-            char* result = malloc(len + 1);
-            if (!result) return NULL;
-
-            int a = snprintf(result, len + 1, "float@%a", expr->data.double_value);
-            return result;
+            value = double_to_str("float@%a", expr->data.double_value);
+            break;
         }
         case EXPR_STRING: {
-            unsigned int len = strlen("string@") + strlen(expr->data.string_value);
-
-            char* result = malloc(len + 1);
-            if (!result) return NULL;
-
-            int a = snprintf(result, len + 1, "string@%s", expr->data.string_value);
-            return result;
+            value = str_to_str_literal(expr->data.string_value);
+            break;
         }
         case EXPR_UNIT: {
-            char* result = strdup("nil@nil");
-            if (!result) return NULL;
-            return result;
+            sb_add_string(sb, "PUSHS nil@nil\n");
+            return;
         }
         case EXPR_ID: {
-            unsigned int len = strlen("ff@") + strlen(expr->data.id.name);
-
-            char* result = malloc(len + 1);
-            if (!result) return NULL;
-
-            char* format = expr->data.id.is_global ? "gf@" : "lf@";
-            int a = snprintf(result, len + 1, format, expr->data.id.name);
-
-            return result;
+            value = var_to_str(expr->data.id.name, FRAME);
+            break;
         }
         case EXPR_UNARY: {
             switch (expr->data.unary.operator) {
                 case OP_NEG: {
-                    char *var = generate_expr(cb, expr->data.unary.operand, temp_counter, NULL, frame);
-                    if (!var) return NULL;
+                    char* zero = expr->dataType == TYPE_INT ? "PUSHS int@0\n" : "PUSHS float@0x0p+0\n";
+                    sb_add_string(sb, zero);
                     
-                    if (result_name) {
-                        char* zero = expr->dataType == TYPE_INT ? " int@0 " : " float@0x0p+0 ";
+                    push_expr(sb, expr->data.unary.operand);
 
-                        cb_add_string(cb, "SUB ");
-                        cb_add_string(cb, result_name);
-                        cb_add_string(cb, zero);
-                        cb_add_string(cb, var);
-                        free(var);
-                        return NULL;
-
-                    }else {
-                        char* temp = add_var(cb, temp_counter, NULL, frame);
-                        char* zero = expr->dataType == TYPE_INT ? " int@0 " : " float@0x0p+0 ";
-
-                        cb_add_string(cb, "SUB ");
-                        cb_add_string(cb, temp);
-                        cb_add_string(cb, zero);
-                        cb_add_string(cb, var);
-                        free(var);
-                        return temp;
-                    }
+                    sb_add_string(sb, "SUBS\n");
                 }
                 default: {
-                    return NULL;
+                    break;
+                }
+            }
+            return;
+        }
+        case EXPR_BINARY: {
+            push_expr(sb, expr->data.binary.left);
+            push_expr(sb, expr->data.binary.right);
+            
+            switch (expr->data.binary.operator) {
+                case OP_PLUS: {
+                    sb_add_string(sb, "ADDS\n");
+                    break;
+                }
+                case OP_MINUS: {
+                    sb_add_string(sb, "SUBS\n");
+                    break;
+                }
+                case OP_MUL: {
+                    sb_add_string(sb, "MULS\n");
+                    break;
+                }
+                case OP_DIV: {
+                    sb_add_string(sb, "DIVS\n");
+                    break;
+                }
+                case OP_LT: {
+                    sb_add_string(sb, "LTS\n");
+                    break;
+                }
+                case OP_GT: {
+                    sb_add_string(sb, "GTS\n");
+                    break;
+                }
+                case OP_EQ: {
+                    sb_add_string(sb, "EQS\n");
+                    break;
+                }
+                case OP_NEQ: {
+                    sb_add_string(sb, "EQS\n");
+                    sb_add_string(sb, "NOTS\n");
+                    break;
+                }
+                case OP_LE: {
+                    sb_add_string(sb, "LTS\n");
+                    push_expr(sb, expr->data.binary.left);
+                    push_expr(sb, expr->data.binary.right);
+                    sb_add_string(sb, "EQS\n");
+                    sb_add_string(sb, "ORS\n");
+                    break;
+                }
+                case OP_GE: {
+                    sb_add_string(sb, "GTS\n");
+                    push_expr(sb, expr->data.binary.left);
+                    push_expr(sb, expr->data.binary.right);
+                    sb_add_string(sb, "EQS\n");
+                    sb_add_string(sb, "ORS\n");
+                    break;
+                }
+                default: {
+                    break;
                 }
             }
         }
-        case EXPR_BINARY: {
-            char* instruction = NULL;
-            switch (expr->data.binary.operator) {
-                case OP_PLUS:
-                    instruction = "ADD";
-                    break;
-                case OP_MINUS:
-                    instruction = "SUB";
-                    break;
-                case OP_MUL:
-                    instruction = "MUL";
-                    break;
-                case OP_DIV:
-                    instruction = "DIV";
-                    break;
-                case OP_LT:
-                    instruction = "LT";
-                    break;
-                case OP_LE:
-                default:
-                    return NULL;
+        case EXPR_FUNC: {
+            for (size_t i = 0; i < expr->data.func.argc; i++) {
+                push_expr(sb, expr->data.func.args[i]);
             }
+            sb_add_string(sb, "CALL ");
+            sb_add_string(sb, expr->data.func.name);
+            sb_add_string(sb, "\n");
+            return;
         }
         default:
-            return NULL;
+            return;
     }
+
+    if(!value) return;
+    sb_add_string(sb, "PUSHS ");
+    sb_add_string(sb, value);
+    sb_add_string(sb, "\n");
+
 }
 
-static void generate_decl(CodeBuffer* cb, Stmt* stmt, const char* frame) {
-
-    free(add_var(cb, NULL, stmt->data.decl.name, frame));
-
-    unsigned int temp_counter = 0;
-    char* value = generate_expr(cb, stmt->data.decl.value, &temp_counter, NULL, frame);
-    
-    if (value) {
-        cb_add_string(cb, "MOVE ");
-        cb_add_string(cb, frame);
-        cb_add_string(cb, stmt->data.decl.name);
-        cb_add_string(cb, " ");
-        cb_add_string(cb, value);
-        cb_add_string(cb, "\n");
-        free(value);
-    }
+static void generate_assign(StringBuffer* sb, char* name, Expr* expr, int frame) {
+    push_expr(sb, expr);
+    char* var = var_to_str(name, frame);
+    sb_add_string(sb, "POPS ");
+    sb_add_string(sb, var);
+    sb_add_string(sb, "\n");
+    sb_add_string(sb, "CLEARS\n");
+    free(var);
 }
-
+static void generate_decl(StringBuffer* sb, char* name, Expr* expr, int frame) {
+    char* var = var_to_str(name, frame);
+    sb_add_string(sb, "DEFVAR ");
+    sb_add_string(sb, var);
+    sb_add_string(sb, "\n");
+    free(var);
+    generate_assign(sb, name, expr, frame);
+}
 
 char* generate_code(Prog* prog) {
-    CodeBuffer* cb = cb_create(1024);
-    if (!cb) return NULL;
+    StringBuffer* sb = sb_create(1024);
+    if (!sb) return NULL;
 
-    return cb_to_string_and_free(cb);
+    return sb_to_string_and_free(sb);
 }
