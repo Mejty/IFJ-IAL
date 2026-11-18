@@ -91,13 +91,11 @@ struct Stmt {
             char*    name;
             DataType type;          // TYPE_UNKNOWN pokud neuveden
             Expr*    value;
-            unsigned scope_id;      // hodnota scopu pro ucely shadowingu
         } decl;
 
         struct {
-            char*    name;
-            Expr*    value;
-            unsigned scope_id;      // hodnota scopu pro ucely shadowingu
+            char* name;
+            Expr* value;
         } assign;
 
         struct {
