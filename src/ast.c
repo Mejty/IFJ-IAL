@@ -62,8 +62,8 @@ Expr* expr_new_id(const char* value, int line) {
     if (e == NULL) {
         return NULL;
     }
-    e->data.name = strdup(value);
-    if (e->data.name == NULL) {
+    e->data.id.name = strdup(value);
+    if (e->data.id.name == NULL) {
         free(e);
         return NULL;
     }
@@ -116,7 +116,7 @@ void expr_free(Expr* expr) {
         free(expr->data.string_value);
         break;
     case EXPR_ID:
-        free(expr->data.name);
+        free(expr->data.id.name);
         break;
     case EXPR_UNARY:
         expr_free(expr->data.unary.operand);
