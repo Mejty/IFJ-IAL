@@ -25,7 +25,14 @@ typedef enum {
  * @brief Enum s datovými typy podporovanými IFJ26
  *
  */
-typedef enum { TYPE_INT, TYPE_DOUBLE, TYPE_STR, TYPE_UNIT, TYPE_BOOL, TYPE_UNKNOWN } DataType;
+typedef enum {
+    TYPE_INT,
+    TYPE_DOUBLE,
+    TYPE_STR,
+    TYPE_UNIT,
+    TYPE_BOOL,
+    TYPE_UNKNOWN
+} DataType;
 
 /**
  * @brief Struktura pro parametry funkce
@@ -54,7 +61,6 @@ typedef struct {
     DataType data_type;     /// dat. typ proměnné
     bool     defined;       // je proměnná definovaná/deklarovaná
     bool     modifiable;    // je typu var/val (modifikovatelná)
-    char*    ir_names;      // jmeno promenne v IR (kvuli shadowingu)
 } VarAttrib;
 
 /**
