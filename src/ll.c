@@ -120,10 +120,10 @@ static FuncParam* parse_params(Parser* p, unsigned* count) {
     return params;
 }
 
-static void stmt_list_add(Parser* p, StmtList* list, Stmt* stmt) {
+static void stmt_list_add(Parser* p, StmtList* list, ASTStmt* stmt) {
     if (list->cap == list->count) {
-        size_t new_cap = (list->cap == 0) ? 4 : list->cap * 2;
-        Stmt** tmp     = (Stmt**)realloc((void*)list->items, sizeof(Stmt*) * new_cap);
+        size_t    new_cap = (list->cap == 0) ? 4 : list->cap * 2;
+        ASTStmt** tmp     = (ASTStmt**)realloc((void*)list->items, sizeof(ASTStmt*) * new_cap);
         if (tmp == NULL) {
             stmt_free(stmt);
             parser_free(p);
@@ -135,9 +135,9 @@ static void stmt_list_add(Parser* p, StmtList* list, Stmt* stmt) {
     list->items[list->count++] = stmt;
 }
 
-static Stmt* parse_expr_stmt(Parser* p, int line) {
-    Expr* e = psa_parse_expr(p);
-    Stmt* s = stmt_new_expr(e, line);
+static ASTStmt* parse_expr_stmt(Parser* p, int line) {
+    Expr*    e = psa_parse_expr(p);
+    ASTStmt* s = stmt_new_expr(e, line);
     if (s == NULL) {
         expr_free(e);
         parser_free(p);
@@ -146,7 +146,7 @@ static Stmt* parse_expr_stmt(Parser* p, int line) {
     return s;
 }
 
-static Stmt* parse_simple_st(Parser* p) {
+static ASTStmt* parse_simple_st(Parser* p) {
     int line = p->cur.line_num;
 
     if (p->cur.type == TOK_KW_VAR || p->cur.type == TOK_KW_VAL) {    // pravidla 22, 23
@@ -168,8 +168,8 @@ static Stmt* parse_simple_st(Parser* p) {
 
         DataType type = parse_opt_type(p);
         expect(p, TOK_ASSIGN, "Expected = before expression");
-        Expr* e = psa_parse_expr(p);
-        Stmt* s = stmt_new_decl(modifiable, name, type, e, line);
+        Expr*    e = psa_parse_expr(p);
+        ASTStmt* s = stmt_new_decl(modifiable, name, type, e, line);
         free(name);
         if (s == NULL) {
             expr_free(e);
@@ -181,7 +181,7 @@ static Stmt* parse_simple_st(Parser* p) {
 
     if (p->cur.type == TOK_KW_RETURN) {    // pravidlo 26
         parser_advance(p);
-        Stmt* s;
+        ASTStmt* s;
         if (p->cur.type == TOK_SEMICOLON || p->cur.type == TOK_EOL) {
             s = stmt_new_return_value(NULL, line);
             if (s == NULL) {
@@ -211,8 +211,8 @@ static Stmt* parse_simple_st(Parser* p) {
             parser_advance(p);    // za id
             parser_advance(p);    // za =
 
-            Expr* e = psa_parse_expr(p);
-            Stmt* s = stmt_new_assign(name, e, line);
+            Expr*    e = psa_parse_expr(p);
+            ASTStmt* s = stmt_new_assign(name, e, line);
             free(name);
             if (s == NULL) {
                 expr_free(e);
@@ -233,21 +233,21 @@ static Stmt* parse_simple_st(Parser* p) {
     syntax_err(p, "Not valid simple statement");
 }
 
-static Block* parse_block(Parser* p);
+static ASTBlock* parse_block(Parser* p);
 
-static Block* parse_comp_body(Parser* p) {
+static ASTBlock* parse_comp_body(Parser* p) {
     expect(p, TOK_EOL, "Expected EOL before complex body");
     return parse_block(p);
 }
 
-static Stmt* parse_complex_st(Parser* p) {
+static ASTStmt* parse_complex_st(Parser* p) {
     int line = p->cur.line_num;
     if (p->cur.type == TOK_KW_WHILE) {    // pravidlo 27
         parser_advance(p);
         Expr* cond = psa_parse_expr(p);
         expect(p, TOK_KW_DO, "Expected do after condition");
-        Block* do_block = parse_comp_body(p);
-        Stmt*  s        = stmt_new_while(cond, do_block, line);
+        ASTBlock* do_block = parse_comp_body(p);
+        ASTStmt*  s        = stmt_new_while(cond, do_block, line);
         if (s == NULL) {
             block_free(do_block);
             expr_free(cond);
@@ -257,14 +257,14 @@ static Stmt* parse_complex_st(Parser* p) {
         return s;
     }
 
-    if (p->cur.type == TOK_KW_IF) {                // pravidlo 28
+    if (p->cur.type == TOK_KW_IF) {                   // pravidlo 28
         parser_advance(p);
         Expr* cond = psa_parse_expr(p);
         expect(p, TOK_KW_THEN, "Expected then after condition");
-        Block* then_block = parse_comp_body(p);    // ma osetreni dedentu
+        ASTBlock* then_block = parse_comp_body(p);    // ma osetreni dedentu
         expect(p, TOK_KW_ELSE, "Expected else after dedent of then block");
-        Block* else_block = parse_comp_body(p);
-        Stmt*  s          = stmt_new_if(cond, then_block, else_block, line);
+        ASTBlock* else_block = parse_comp_body(p);
+        ASTStmt*  s          = stmt_new_if(cond, then_block, else_block, line);
         if (s == NULL) {
             block_free(then_block);
             block_free(else_block);
@@ -293,7 +293,7 @@ static void parse_line(Parser* p, StmtList* list) {
     expect(p, TOK_EOL, "Expected EOL after statement/statements");
 }
 
-static Block* parse_block(Parser* p) {
+static ASTBlock* parse_block(Parser* p) {
     expect(p, TOK_INDENT, "Expected indented block");
     StmtList list = {NULL, 0, 0};
 
@@ -307,7 +307,7 @@ static Block* parse_block(Parser* p) {
     }
     expect(p, TOK_DEDENT, "Expected dedent after block");
 
-    Block* block = block_new(list.count, list.items);
+    ASTBlock* block = block_new(list.count, list.items);
     if (block == NULL) {
         for (size_t i = 0; i < list.count; i++) {
             stmt_free(list.items[i]);
@@ -319,7 +319,7 @@ static Block* parse_block(Parser* p) {
     return block;
 }
 
-static Func* parse_func_decl(Parser* p) {
+static ASTFunc* parse_func_decl(Parser* p) {
     bool is_main = false;
     int  line    = p->cur.line_num;
     if (p->cur.type == TOK_MAIN) {                    // nepovinny @main
@@ -351,7 +351,7 @@ static Func* parse_func_decl(Parser* p) {
 
     expect(p, TOK_ASSIGN, "Expected = before function body");
 
-    Block* body = NULL;
+    ASTBlock* body = NULL;
     if (p->cur.type == TOK_EOL) {    // viceradkove telo funkce
         parser_advance(p);
         body = parse_block(p);
@@ -360,7 +360,7 @@ static Func* parse_func_decl(Parser* p) {
         Expr* expr      = psa_parse_expr(p);
         expect(p, TOK_EOL, "Expected EOL after on line function");
 
-        Stmt* stmt = stmt_new_expr(expr, body_line);
+        ASTStmt* stmt = stmt_new_expr(expr, body_line);
         if (stmt == NULL) {
             free(name);
             expr_free(expr);
@@ -381,7 +381,7 @@ static Func* parse_func_decl(Parser* p) {
         }
     }
 
-    Func* func = func_new(is_main, name, params, param_count, ret_type, body, line);
+    ASTFunc* func = func_new(is_main, name, params, param_count, ret_type, body, line);
     free(name);
     if (func == NULL) {
         parser_free(p);
@@ -391,16 +391,16 @@ static Func* parse_func_decl(Parser* p) {
     return func;
 }
 
-Prog* parse_program(Parser* p) {
+ASTProgram* parse_program(Parser* p) {
     parse_prolog(p);
 
-    Func** funcs = NULL;
-    size_t count = 0;
-    size_t cap   = 0;
+    ASTFunc** funcs = NULL;
+    size_t    count = 0;
+    size_t    cap   = 0;
     while (p->cur.type == TOK_MAIN || p->cur.type == TOK_KW_DEF) {
         if (count == cap) {
-            size_t new_cap = (cap == 0) ? 4 : cap * 2;
-            Func** tmp     = (Func**)realloc((void*)funcs, sizeof(Func*) * new_cap);
+            size_t    new_cap = (cap == 0) ? 4 : cap * 2;
+            ASTFunc** tmp     = (ASTFunc**)realloc((void*)funcs, sizeof(ASTFunc*) * new_cap);
             if (tmp == NULL) {
                 for (size_t i = 0; i < count; i++) {
                     func_free(funcs[i]);
@@ -415,7 +415,7 @@ Prog* parse_program(Parser* p) {
         funcs[count++] = parse_func_decl(p);
     }
     expect(p, TOK_EOF, "Expected EOF");
-    Prog* prog = prog_new(funcs, count);
+    ASTProgram* prog = prog_new(funcs, count);
     if (prog == NULL) {
         for (size_t i = 0; i < count; i++) {
             func_free(funcs[i]);

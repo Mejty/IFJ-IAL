@@ -45,7 +45,11 @@ struct Expr {
         long long int_value;    // long long kvuli 64 bit hondote v IFJcode26
         double    double_value;
         char*     string_value;
-        char*     name;
+
+        struct {
+            char*    name;
+            unsigned scope_id;
+        } id;
 
         struct {
             Op    operator;
