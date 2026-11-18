@@ -25,7 +25,14 @@ typedef enum {
  * @brief Enum s datovými typy podporovanými IFJ26
  *
  */
-typedef enum { TYPE_INT, TYPE_DOUBLE, TYPE_STR, TYPE_UNIT, TYPE_BOOL, TYPE_UNKNOWN } DataType;
+typedef enum {
+    TYPE_INT,
+    TYPE_DOUBLE,
+    TYPE_STR,
+    TYPE_UNIT,
+    TYPE_BOOL,
+    TYPE_UNKNOWN
+} DataType;
 
 /**
  * @brief Struktura pro parametry funkce
