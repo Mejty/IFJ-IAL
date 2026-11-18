@@ -1,5 +1,6 @@
 Checks: >
 <<<<<<< HEAD
+<<<<<<< HEAD
   -*,
   clang-analyzer-*,
   -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
@@ -10,6 +11,12 @@ Checks: >
   -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
   bugprone-,
 >>>>>>> ef90cc6 (Chore: upraveny .clang-tidy)
+=======
+  -*,
+  clang-analyzer-*,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
+  bugprone-*,
+>>>>>>> 8bed035 (parsovani funkci pomoci LL gramatiky | Squash merge)
   -bugprone-easily-swappable-parameters,
   -bugprone-assignment-in-if-condition,
   cert-err33-c,
@@ -21,6 +28,7 @@ Checks: >
   readability-identifier-naming,
   readability-inconsistent-declaration-parameter-name,
   readability-misleading-indentation
+<<<<<<< HEAD
 <<<<<<< HEAD
 WarningsAsErrors: 'clang-analyzer-*,bugprone-*,cert-*'
 CheckOptions:
@@ -61,3 +69,23 @@ CheckOptions:
 - key: readability-identifier-naming.MacroDefinitionCase
 - value: UPPER_CASE
 >>>>>>> ef90cc6 (Chore: upraveny .clang-tidy)
+=======
+WarningsAsErrors: 'clang-analyzer-*,bugprone-*,cert-*'
+CheckOptions:
+  - key: readability-function-cognitive-complexity.Threshold
+    value: 40
+  - key: readability-identifier-naming.FunctionCase
+    value: lower_case
+  - key: readability-identifier-naming.VariableCase
+    value: lower_case
+  - key: readability-identifier-naming.ParameterCase
+    value: lower_case
+  - key: readability-identifier-naming.TypedefCase
+    value: CamelCase
+  - key: readability-identifier-naming.StructCase
+    value: CamelCase
+  - key: readability-identifier-naming.EnumConstantCase
+    value: UPPER_CASE
+  - key: readability-identifier-naming.MacroDefinitionCase
+    value: UPPER_CASE
+>>>>>>> 8bed035 (parsovani funkci pomoci LL gramatiky | Squash merge)

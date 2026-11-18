@@ -4,6 +4,6 @@
 #include "ast.h"
 #include "parser.h"
 
-Expr *psa_parse_expr(Parser *p);
+Expr* psa_parse_expr(Parser* p);
 
 #endif
