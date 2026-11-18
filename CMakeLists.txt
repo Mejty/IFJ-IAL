@@ -17,7 +17,6 @@ set(LIB_SOURCES
     src/symtable.c
     src/bst.c
     src/scope_manager.c
-    src/ast.c
     src/code_generator.c
 )
 
