@@ -8,9 +8,9 @@ static Expr* expr_alloc(ExprType type, int line) {
     if (e == NULL) {
         return NULL;
     }
-    e->line      = line;
-    e->expr_type = type;
-    e->data_type = TYPE_UNKNOWN;
+    e->line     = line;
+    e->exprType = type;
+    e->dataType = TYPE_UNKNOWN;
     return e;
 }
 
@@ -19,7 +19,7 @@ Expr* expr_new_int(long long value, int line) {
     if (e == NULL) {
         return NULL;
     }
-    e->data_type      = TYPE_INT;
+    e->dataType       = TYPE_INT;
     e->data.int_value = value;
     return e;
 }
@@ -29,7 +29,7 @@ Expr* expr_new_double(double value, int line) {
     if (e == NULL) {
         return NULL;
     }
-    e->data_type         = TYPE_DOUBLE;
+    e->dataType          = TYPE_DOUBLE;
     e->data.double_value = value;
     return e;
 }
@@ -44,7 +44,7 @@ Expr* expr_new_string(const char* value, int line) {
         free(e);
         return NULL;
     }
-    e->data_type = TYPE_STR;
+    e->dataType = TYPE_STR;
     return e;
 }
 
@@ -53,7 +53,7 @@ Expr* expr_new_unit(int line) {
     if (e == NULL) {
         return NULL;
     }
-    e->data_type = TYPE_UNIT;
+    e->dataType = TYPE_UNIT;
     return e;
 }
 
@@ -111,7 +111,7 @@ void expr_free(Expr* expr) {
     if (expr == NULL) {
         return;
     }
-    switch (expr->expr_type) {
+    switch (expr->exprType) {
     case EXPR_STRING:
         free(expr->data.string_value);
         break;
@@ -138,8 +138,8 @@ void expr_free(Expr* expr) {
     free(expr);
 }
 
-static ASTStmt* stmt_alloc(StmtType type, int line) {
-    ASTStmt* stmt = (ASTStmt*)calloc(1, sizeof(ASTStmt));
+static Stmt* stmt_alloc(StmtType type, int line) {
+    Stmt* stmt = (Stmt*)calloc(1, sizeof(Stmt));
     if (stmt == NULL) {
         return NULL;
     }
@@ -148,8 +148,8 @@ static ASTStmt* stmt_alloc(StmtType type, int line) {
     return stmt;
 }
 
-ASTStmt* stmt_new_decl(bool modifiable, const char* name, DataType type, Expr* value, int line) {
-    ASTStmt* stmt = stmt_alloc(STMT_DECL, line);
+Stmt* stmt_new_decl(bool modifiable, const char* name, DataType type, Expr* value, int line) {
+    Stmt* stmt = stmt_alloc(STMT_DECL, line);
     if (stmt == NULL) {
         return NULL;
     }
@@ -164,8 +164,8 @@ ASTStmt* stmt_new_decl(bool modifiable, const char* name, DataType type, Expr* v
     return stmt;
 }
 
-ASTStmt* stmt_new_expr(Expr* value, int line) {
-    ASTStmt* stmt = stmt_alloc(STMT_EXPR, line);
+Stmt* stmt_new_expr(Expr* value, int line) {
+    Stmt* stmt = stmt_alloc(STMT_EXPR, line);
     if (stmt == NULL) {
         return NULL;
     }
@@ -173,8 +173,8 @@ ASTStmt* stmt_new_expr(Expr* value, int line) {
     return stmt;
 }
 
-ASTStmt* stmt_new_assign(const char* name, Expr* value, int line) {
-    ASTStmt* stmt = stmt_alloc(STMT_ASSIGN, line);
+Stmt* stmt_new_assign(const char* name, Expr* value, int line) {
+    Stmt* stmt = stmt_alloc(STMT_ASSIGN, line);
     if (stmt == NULL) {
         return NULL;
     }
@@ -187,8 +187,8 @@ ASTStmt* stmt_new_assign(const char* name, Expr* value, int line) {
     return stmt;
 }
 
-ASTStmt* stmt_new_return_value(Expr* value, int line) {
-    ASTStmt* stmt = stmt_alloc(STMT_RETURN, line);
+Stmt* stmt_new_return_value(Expr* value, int line) {
+    Stmt* stmt = stmt_alloc(STMT_RETURN, line);
     if (stmt == NULL) {
         return NULL;
     }
@@ -196,8 +196,8 @@ ASTStmt* stmt_new_return_value(Expr* value, int line) {
     return stmt;
 }
 
-ASTStmt* stmt_new_if(Expr* cond, ASTBlock* then_block, ASTBlock* else_block, int line) {
-    ASTStmt* stmt = stmt_alloc(STMT_IF, line);
+Stmt* stmt_new_if(Expr* cond, Block* then_block, Block* else_block, int line) {
+    Stmt* stmt = stmt_alloc(STMT_IF, line);
     if (stmt == NULL) {
         return NULL;
     }
@@ -207,8 +207,8 @@ ASTStmt* stmt_new_if(Expr* cond, ASTBlock* then_block, ASTBlock* else_block, int
     return stmt;
 }
 
-ASTStmt* stmt_new_while(Expr* cond, ASTBlock* do_block, int line) {
-    ASTStmt* stmt = stmt_alloc(STMT_WHILE, line);
+Stmt* stmt_new_while(Expr* cond, Block* do_block, int line) {
+    Stmt* stmt = stmt_alloc(STMT_WHILE, line);
     if (stmt == NULL) {
         return NULL;
     }
@@ -217,7 +217,7 @@ ASTStmt* stmt_new_while(Expr* cond, ASTBlock* do_block, int line) {
     return stmt;
 }
 
-void stmt_free(ASTStmt* stmt) {
+void stmt_free(Stmt* stmt) {
     if (stmt == NULL) {
         return;
     }
@@ -251,18 +251,18 @@ void stmt_free(ASTStmt* stmt) {
     free(stmt);
 }
 
-ASTBlock* block_new(size_t count, ASTStmt** statements) {
-    ASTBlock* tmp = (ASTBlock*)malloc(sizeof(ASTBlock));
+Block* block_new(size_t count, Stmt** statements) {
+    Block* tmp = (Block*)malloc(sizeof(Block));
     if (tmp == NULL) {
         return NULL;
     }
-    ASTBlock* block   = tmp;
-    block->count      = count;
-    block->statements = statements;
-    return block;
+    Block* b      = tmp;
+    b->count      = count;
+    b->statements = statements;
+    return b;
 }
 
-void block_free(ASTBlock* block) {
+void block_free(Block* block) {
     if (block == NULL) {
         return;
     }
@@ -273,28 +273,28 @@ void block_free(ASTBlock* block) {
     free(block);
 }
 
-ASTFunc* func_new(bool is_main, char* name, FuncParam* params, unsigned param_count, DataType ret_type,
-                  ASTBlock* func_body, int line) {
-    ASTFunc* tmp = (ASTFunc*)malloc(sizeof(ASTFunc));
+Func* func_new(bool is_main, char* name, FuncParam* params, unsigned param_count, DataType ret_type, Block* func_body,
+               int line) {
+    Func* tmp = (Func*)malloc(sizeof(Func));
     if (tmp == NULL) {
         return NULL;
     }
-    ASTFunc* func = tmp;
-    func->is_main = is_main;
-    func->name    = strdup(name);
-    if (func->name == NULL) {
-        free(func);
+    Func* f    = tmp;
+    f->is_main = is_main;
+    f->name    = strdup(name);
+    if (f->name == NULL) {
+        free(f);
         return NULL;
     }
-    func->params      = params;
-    func->param_count = param_count;
-    func->ret_type    = ret_type;
-    func->func_body   = func_body;
-    func->line        = line;
-    return func;
+    f->params      = params;
+    f->param_count = param_count;
+    f->ret_type    = ret_type;
+    f->func_body   = func_body;
+    f->line        = line;
+    return f;
 }
 
-void func_free(ASTFunc* func) {
+void func_free(Func* func) {
     if (func == NULL) {
         return;
     }
@@ -307,18 +307,18 @@ void func_free(ASTFunc* func) {
     free(func);
 }
 
-ASTProgram* prog_new(ASTFunc** funcs, size_t count) {
-    ASTProgram* tmp = (ASTProgram*)malloc(sizeof(ASTProgram));
+Prog* prog_new(Func** funcs, size_t count) {
+    Prog* tmp = (Prog*)malloc(sizeof(Prog));
     if (tmp == NULL) {
         return NULL;
     }
-    ASTProgram* program = tmp;
-    program->count      = count;
-    program->funcs      = funcs;
-    return program;
+    Prog* p  = tmp;
+    p->count = count;
+    p->funcs = funcs;
+    return p;
 }
 
-void prog_free(ASTProgram* prog) {
+void prog_free(Prog* prog) {
     if (prog == NULL) {
         return;
     }
