@@ -37,24 +37,27 @@ typedef enum {
 typedef struct Expr Expr;
 
 struct Expr {
-    ExprType exprType;
+    ExprType expr_type;
     int      line;
-    DataType dataType;
+    DataType data_type;
 
     union {
         long long int_value;    // long long kvuli 64 bit hondote v IFJcode26
         double    double_value;
         char*     string_value;
         char*     name;
+
         struct {
             Op    operator;
             Expr* operand;
         } unary;
+
         struct {
             Expr* left;
             Op    operator;
             Expr* right;
         } binary;
+
         struct {
             char*  name;
             Expr** args;
@@ -72,12 +75,12 @@ typedef enum {
     STMT_WHILE
 } StmtType;
 
-typedef struct Stmt Stmt;
+typedef struct Stmt ASTStmt;
 
 typedef struct {
-    size_t count;
-    Stmt** statements;
-} Block;
+    size_t    count;
+    ASTStmt** statements;
+} ASTBlock;
 
 struct Stmt {
     StmtType type;
@@ -89,21 +92,25 @@ struct Stmt {
             DataType type;          // TYPE_UNKNOWN pokud neuveden
             Expr*    value;
         } decl;
-        Expr* expr;
+
         struct {
             char* name;
             Expr* value;
         } assign;
-        Expr* return_value;    // NULL pokud neuveden
+
         struct {
-            Expr*  cond;
-            Block* then_block;
-            Block* else_block;
+            Expr*     cond;
+            ASTBlock* then_block;
+            ASTBlock* else_block;
         } if_stmt;
+
         struct {
-            Expr*  cond;
-            Block* do_block;
+            Expr*     cond;
+            ASTBlock* do_block;
         } while_stmt;
+
+        Expr* expr;
+        Expr* return_value;    // NULL pokud neuveden
     } data;
 };
 
@@ -114,13 +121,13 @@ typedef struct {
     FuncParam* params;
     unsigned   param_count;
     DataType   ret_type;    // TYPE_UNKNOWN pokud neuveden
-    Block*     func_body;
-} Func;
+    ASTBlock*  func_body;
+} ASTFunc;
 
 typedef struct {
-    Func** funcs;
-    size_t count;
-} Prog;
+    ASTFunc** funcs;
+    size_t    count;
+} ASTProgram;
 
 Expr* expr_new_int(long long value, int line);
 Expr* expr_new_double(double value, int line);
@@ -132,19 +139,19 @@ Expr* expr_new_binary(Expr* left, Op operator, Expr * right, int line);
 Expr* expr_new_func(const char* name, Expr** args, size_t argc, int line);
 void  expr_free(Expr* expr);
 
-Stmt*  stmt_new_decl(bool modifiable, const char* name, DataType type, Expr* value, int line);
-Stmt*  stmt_new_expr(Expr* value, int line);
-Stmt*  stmt_new_assign(const char* name, Expr* value, int line);
-Stmt*  stmt_new_return_value(Expr* value, int line);
-Stmt*  stmt_new_if(Expr* cond, Block* then_block, Block* else_block, int line);
-Stmt*  stmt_new_while(Expr* cond, Block* do_block, int line);
-void   stmt_free(Stmt* stmt);
-Block* block_new(size_t count, Stmt** statements);
-void   block_free(Block* block);
-Func*  func_new(bool is_main, char* name, FuncParam* params, unsigned param_count, DataType ret_type, Block* func_body,
-                int line);
-void   func_free(Func* func);
-Prog*  prog_new(Func** funcs, size_t count);
-void   prog_free(Prog* prog);
+ASTStmt*    stmt_new_decl(bool modifiable, const char* name, DataType type, Expr* value, int line);
+ASTStmt*    stmt_new_expr(Expr* value, int line);
+ASTStmt*    stmt_new_assign(const char* name, Expr* value, int line);
+ASTStmt*    stmt_new_return_value(Expr* value, int line);
+ASTStmt*    stmt_new_if(Expr* cond, ASTBlock* then_block, ASTBlock* else_block, int line);
+ASTStmt*    stmt_new_while(Expr* cond, ASTBlock* do_block, int line);
+void        stmt_free(ASTStmt* stmt);
+ASTBlock*   block_new(size_t count, ASTStmt** statements);
+void        block_free(ASTBlock* block);
+ASTFunc*    func_new(bool is_main, char* name, FuncParam* params, unsigned param_count, DataType ret_type,
+                     ASTBlock* func_body, int line);
+void        func_free(ASTFunc* func);
+ASTProgram* prog_new(ASTFunc** funcs, size_t count);
+void        prog_free(ASTProgram* prog);
 
 #endif
