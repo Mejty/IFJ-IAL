@@ -4,6 +4,6 @@
 #include "ast.h"
 #include "parser.h"
 
-Prog* parse_program(Parser* p);
+ASTProgram* parse_program(Parser* p);
 
 #endif

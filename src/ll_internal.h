@@ -5,9 +5,9 @@
 #include <stddef.h>
 
 typedef struct {
-    Stmt** items;
-    size_t count;
-    size_t cap;
+    ASTStmt** items;
+    size_t    count;
+    size_t    cap;
 } StmtList;
 
 #endif
