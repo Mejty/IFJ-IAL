@@ -15,7 +15,7 @@ ${TARGET}: ${OBJS}
 	${CC} ${CFLAGS} -c -o $@ $<
 
 zip:
-	zip xpoledm00.zip src/* include/*.h Makefile dokumentace.pdf rozdeleni rozsireni
+	zip xpoledm00.zip src/* Makefile dokumentace.pdf rozdeleni rozsireni
 
 clean:
 	rm -f ${TARGET} *.o *.zip
