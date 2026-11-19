@@ -1,0 +1,38 @@
+repos:
+  # 1. Základní užitečné kontroly pro jakýkoliv repozitář
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace   # Odstraní přbytečné mezery na koncích řádků
+      - id: end-of-file-fixer     # Zajistí prázdný řádek na konci souboru
+      - id: check-yaml            # Zkontroluje syntaktickou správnost YAML souborů (pro CI/CD)
+      - id: check-added-large-files # Zabrání omylnému commitu obrovských souborů (např. binárek z build/)
+
+# 2. Automatické spuštění CMake pro vygenerování build/compile_commands.json
+  - repo: local
+    hooks:
+      - id: cmake-configure
+        name: Generate compile_commands.json via CMake
+        entry: cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+        language: system
+        pass_filenames: false
+        always_run: true
+
+  # 3. Formátování kódu (pro všechny C a H soubory včetně testů)
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v18.1.5
+    hooks:
+      - id: clang-format
+        types_or: [c, header]
+
+  # 4. Linter clang-tidy (pouze pro src/ a include/)
+  - repo: https://github.com/pocc/pre-commit-hooks
+    rev: v1.3.5
+    hooks:
+      - id: clang-tidy
+        args: [
+          "-p=build",
+          "--warnings-as-errors=*"
+        ]
+        files: ^(src|include)/
+        types_or: [c, header]
