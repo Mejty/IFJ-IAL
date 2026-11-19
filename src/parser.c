@@ -31,10 +31,12 @@ Token* parser_peek(Parser* p) {
 void parser_free(Parser* p) {
     if (p->cur.type == TOK_ID || p->cur.type == TOK_STRING) {
         free(p->cur.value.string_value);
+        p->cur.value.string_value = NULL;
     }
     if (p->has_next) {
         if (p->next.type == TOK_ID || p->next.type == TOK_STRING) {
             free(p->next.value.string_value);
+            p->cur.value.string_value = NULL;
         }
         p->has_next = false;
     }
