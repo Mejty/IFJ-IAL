@@ -1,3 +1,5 @@
+#-- kod vygenerovany AI
+#Prompt: napis testy pro parser (rekurzivni sestup) vcetne vyrazu ktere jsou reseny pomoci PSA. vyuzij knihovnu criterion. vetsinu testu pis jako blackbox.
 #!/bin/bash
 # Spusteni Criterion testu parseru:  ./run_criterion.sh [prepinace Criterionu]
 # Rozlozeni: src/  include/  tests/  (tests je na stejne urovni jako src a include)
