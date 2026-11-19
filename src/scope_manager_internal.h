@@ -10,10 +10,4 @@ struct Scope {
     Symtable*     scope_symtable;    // aktualni scope
 };
 
-struct ScopeManager {
-    Scope*    top;
-    Symtable* global_table;
-    int       depth;
-};
-
 #endif
