@@ -17,12 +17,12 @@ set(LIB_SOURCES
     src/symtable.c
     src/bst.c
     src/scope_manager.c
+    src/builtins.c
 )
 
 # Vytvoření hlavního programu
-add_executable(IFJ-IAL src/main.c ${LIB_SOURCES}
-    include/builtins.h
-    src/builtins.c)
+add_executable(IFJ-IAL src/main.c ${LIB_SOURCES})
+
 target_include_directories(IFJ-IAL PRIVATE include)
 
 # Aktivace clang-tidy pouze pro hlavní aplikaci
