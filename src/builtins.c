@@ -1,4 +1,5 @@
 #include "builtins.h"
+#include "symtable.h"
 #include <stdlib.h>
 
 const BuiltinSpec builtins[BUILTIN_COUNT] = {
@@ -27,7 +28,7 @@ bool builtins_fill_symtable(Symtable* glob_symtable) {
                            .return_type = spec->ret_type,
                            .is_builtin  = true};
 
-        if (!symtable_insert_func(glob_symtable, spec->name, attr)) {
+        if (symtable_insert_func(glob_symtable, spec->name, attr) != 0) {
             return false;
         }
     }
