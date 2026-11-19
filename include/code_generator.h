@@ -3,6 +3,6 @@
 
 #include "ast.h"
 
-char* generate_code(Prog* prog);
+char* generate_code(ASTProgram* prog);
 
 #endif
