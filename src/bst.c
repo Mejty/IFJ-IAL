@@ -1,3 +1,13 @@
+/**
+ * @file bst.c
+ * @brief Soubor s funkcemi pro implementaci binarniho vyvažovacího stromu
+ * @version 0.1
+ * @date 2026-11-19
+ * @author Jakub Urbanec xurbanj01
+ * @copyright Copyright (c) 2026
+ *
+ */
+
 #include "../include/bst.h"
 #include "bst_internal.h"
 #include <assert.h>

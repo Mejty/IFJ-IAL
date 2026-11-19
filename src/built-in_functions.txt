@@ -1,0 +1,119 @@
+LABEL print
+PUSHFRAME
+DEFVAR LF@x$print
+POPS GF@x$print
+WRITE GF@x$print
+POPFRAME
+RETURN
+
+LABEL readline
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@str$readLine
+READ LF@str$readLine string
+PUSHS LF@str$readLine
+POPFRAME
+RETURN
+
+LABEL readInt
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@str$readInt
+READ LF@str$readInt int
+PUSHS LF@str$readInt
+POPFRAME
+RETURN
+
+LABEL readDouble
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@str$readDouble
+READ LF@str$readDouble float
+PUSHS LF@str$readDouble
+POPFRAME
+RETURN
+
+LABEL strLength
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@str$strLength
+POPS LF@str$strLength
+DEFVAR LF@var$strLength
+STRLEN LF@var$strLength LF@str$strLength
+PUSHS LF@var$strLength
+POPFRAME
+RETURN
+
+LABEL ord
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@str$ord
+POPS LF@str$ord
+DEFVAR LF@int$ord
+POPS LF@int$ord
+DEFVAR LF@var$ord
+GETCHAR LF@var$ord LF@str$ord LF@int$ord
+PUSHS LF@var$ord
+POPFRAME
+RETURN
+
+LABEL $subStr
+CREATEFRAME
+PUSHFRAME
+
+DEFVAR LF@end
+POPS LF@end
+
+DEFVAR LF@start
+POPS LF@start
+
+DEFVAR LF@value
+POPS LF@value
+
+DEFVAR LF@len
+STRLEN LF@len LF@value
+
+DEFVAR LF@cond
+
+DEFVAR LF@res
+MOVE LF@res string@
+
+DEFVAR LF@i
+MOVE LF@i LF@start
+
+DEFVAR LF@char
+
+
+LT LF@cond LF@start int@0
+JUMPIFEQ $substr$err40 LF@cond bool@true
+
+LT LF@cond LF@end int@0
+JUMPIFEQ $substr$err40 LF@cond bool@true
+
+GT LF@cond LF@start LF@end
+JUMPIFEQ $substr$err40 LF@cond bool@true
+
+LT LF@cond LF@start LF@len
+JUMPIFEQ $substr$err40 LF@cond bool@false
+
+GT LF@cond LF@end LF@len
+JUMPIFEQ $substr$err40 LF@cond bool@true
+
+
+LABEL $substr$loop_start
+LT LF@cond LF@i LF@end
+JUMPIFEQ $substr$loop_end LF@cond bool@false
+
+GETCHAR LF@char LF@value LF@i
+CONCAT LF@res LF@res LF@char
+
+ADD LF@i LF@i int@1
+JUMP $substr$loop_start
+
+LABEL $substr$loop_end
+PUSHS LF@res
+POPFRAME
+RETURN
+
+LABEL $substr$err40
+EXIT int@40
