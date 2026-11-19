@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -std=c23 -Wall -Wextra -pedantic -O2 -Iinclude -Isrc -I.
+CFLAGS = -std=c23 -Wall -Wextra -pedantic -O2 -Isrc
 TARGET = ifj26
 OBJS = ast.o bst.o buffer.o ll.o main.o parser.o psa.o scanner.o scope_manager.o stack.o symtable.o
 HEADERS = $(wildcard src/*.h)
