@@ -4,9 +4,9 @@
  * @brief Hlavičkový soubor obsahující info o sktruktuře nesoucí informace o symbolech
  * @version 0.1
  * @date 2026-10-26
- * 
+ *
  * @copyright Copyright (c) 2026
- * 
+ *
  */
 
 #ifndef SYMBOL_DATA_H
@@ -14,16 +14,16 @@
 
 /**
  * @brief Enum s typy symbolů
- * 
+ *
  */
 typedef enum {
-    TYPE_FUNC, /// Typ symbolu: funkce
-    TYPE_VAR,  /// Typ symbolu: proměnná
+    TYPE_FUNC,    /// Typ symbolu: funkce
+    TYPE_VAR,     /// Typ symbolu: proměnná
 } SymbolType;
 
 /**
  * @brief Enum s datovými typy podporovanými IFJ26
- * 
+ *
  */
 typedef enum {
     TYPE_INT,
@@ -34,7 +34,7 @@ typedef enum {
 
 /**
  * @brief Struktura pro parametry funkce
- * 
+ *
  */
 typedef struct {
     char*    param_name;       /// Název parametru
@@ -43,7 +43,7 @@ typedef struct {
 
 /**
  * @brief Struktura pro atributy symbolu funkce
- * 
+ *
  */
 typedef struct {
     unsigned   param_cnt;      /// počet parametrů funkce
@@ -53,7 +53,7 @@ typedef struct {
 
 /**
  * @brief Struktura pro atributy symbolu proměnné
- * 
+ *
  */
 typedef struct {
     DataType data_type;        /// dat. typ proměnné
@@ -63,15 +63,15 @@ typedef struct {
 
 /**
  * @brief Struktura držicí informace o symbolu
- * 
+ *
  */
 typedef struct SymbolData {
-    SymbolType symbol_type; /// typ symbolu
+    SymbolType symbol_type;    /// typ symbolu
 
     union {
-        FuncAttrib func_attrib; 
+        FuncAttrib func_attrib;
         VarAttrib  var_attrib;
-    } SymbolAttrib; /// Union s hodnotou buď FuncAttrib, nebo VarAttrib
+    } SymbolAttrib;            /// Union s hodnotou buď FuncAttrib, nebo VarAttrib
 } SymbolData;
 
 #endif
