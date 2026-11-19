@@ -1,3 +1,13 @@
+/**
+ * @file code_generator_h
+ * @brief Hlavičkový soubor se strukturama a funkcema pouzite v code_generator.c
+ * @version 0.1
+ * @date 2026-11-19
+ * @author Jakub Urbanec xurbanj01
+ * @copyright Copyright (c) 2026
+ *
+ */
+
 #ifndef CODE_GENERATOR_H
 #define CODE_GENERATOR_H
 

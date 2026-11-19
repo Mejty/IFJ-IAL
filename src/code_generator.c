@@ -1,3 +1,13 @@
+/**
+ * @file code_generator.c
+ * @brief Soubor s funkcemi, který převádí ast na IFJcode2026
+ * @version 0.1
+ * @date 2026-11-19
+ * @author Jakub Urbanec xurbanj01
+ * @copyright Copyright (c) 2026
+ *
+ */
+
 #include "ast.h"
 #include "code_generator_internal.h"
 #include "symbol_data.h"
@@ -5,16 +15,21 @@
 #include <stdlib.h>
 #include <string.h>
 #define FUNC_FRAME 1
-// StringBuffer:
+
+/**
+ * @brief Vytvoří a inicializuje dynamický textový buffer pro generovaný kód.
+ * @param initial_capacity Počáteční alokovaná kapacita bufferu v bajtech.
+ * @return Ukazatel na nově vytvořený StringBuffer nebo NULL při selhání alokace.
+ */
 StringBuffer* sb_create(size_t initial_capacity) {
     StringBuffer* sb = malloc(sizeof(StringBuffer));
     if (!sb)
-        return NULL;
+        exit(0);
 
     sb->code = malloc(initial_capacity);
     if (!sb->code) {
         free(sb);
-        return NULL;
+        exit(0);
     }
 
     sb->code[0] = '\0';
@@ -22,15 +37,27 @@ StringBuffer* sb_create(size_t initial_capacity) {
     sb->size    = initial_capacity;
     return sb;
 }
+
+/**
+ * @brief Převede obsah bufferu na samostatný řetězec a uvolní samotnou strukturu bufferu.
+ * @param sb Ukazatel na StringBuffer (může být NULL).
+ * @return Ukazatel na alokovaný řetězec s kódem nebo NULL při vstupu NULL.
+ */
 char* sb_to_string_and_free(StringBuffer* sb) {
     if (sb == NULL)
-        return NULL;
+        exit(0);
     char* code = sb->code;
 
     free(sb);
 
     return code;
 }
+
+/**
+ * @brief Připojí řetězec na konec bufferu a v případě potřeby jeho kapacitu zdvojnásobí.
+ * @param sb Cílový buffer pro zápis.
+ * @param line Řetězec zakončený '\0', který se má připojit.
+ */
 void sb_add_string(StringBuffer* sb, const char* line) {
     size_t line_length = strlen(line);
     if (sb->length + line_length + 2 > sb->size) {
@@ -47,7 +74,12 @@ void sb_add_string(StringBuffer* sb, const char* line) {
     sb->length += line_length;
 }
 
-// Vyrazy:
+/**
+ * @brief Převede jméno proměnné a identifikátor rámce/scope na formát proměnné v IFJcode26.
+ * @param name Název proměnné.
+ * @param frame Identifikátor rámce/scope (0 = GF@, jinak LF@).
+ * @return Novoalokovaný řetězec s názvem proměnné nebo NULL při chybě alokace.
+ */
 char* var_to_str(const char* name, unsigned frame) {
     const char* frame_str = frame == 0 ? "GF@" : "LF@";
 
@@ -55,51 +87,70 @@ char* var_to_str(const char* name, unsigned frame) {
 
     char* var = malloc(3 + len + strlen(name) + 1);
     if (!var)
-        return NULL;
+        exit(0);
 
     int a = snprintf(var, 3 + len + strlen(name) + 1, "%s%s$%d", frame_str, name, frame);
     if (a < 0) {
         free(var);
-        return NULL;
+        exit(0);
     }
 
     return var;
 }
+
+/**
+ * @brief Naformátuje celé číslo do nově alokovaného řetězce podle zadaného formátu.
+ * @param format Formátovací řetězec pro snprintf (např. "int@%lld").
+ * @param value Celé číslo typu long long.
+ * @return Novoalokovaný řetězec s výsledkem nebo NULL při chybě.
+ */
 char* int_to_str(const char* format, long long value) {
     int len = snprintf(NULL, 0, format, value);
 
     char* num = malloc(len + 1);
     if (!num)
-        return NULL;    // MEM ALOC FAIL
+        exit(0);
 
     int a = snprintf(num, len + 1, format, value);
     if (a < 0) {
         free(num);
-        return NULL;
+        exit(0);
     }
 
     return num;
 }
+
+/**
+ * @brief Naformátuje desetinné číslo do nově alokovaného řetězce podle zadaného formátu.
+ * @param format Formátovací řetězec pro snprintf (např. "float@%a").
+ * @param value Hodnota typu double.
+ * @return Novoalokovaný řetězec s výsledkem nebo NULL při chybě.
+ */
 char* double_to_str(const char* format, double value) {
     int len = snprintf(NULL, 0, format, value);
 
     char* num = malloc(len + 1);
     if (!num)
-        return NULL;    // MEM ALOC FAIL
+        exit(0);
 
     int a = snprintf(num, len + 1, format, value);
     if (a < 0) {
         free(num);
-        return NULL;
+        exit(0);
     }
 
     return num;
 }
+
+/**
+ * @brief Převede vstupní řetězec na literál IFJcode26 (string@ + escape sekvence).
+ * @param str Vstupní řetězec zakončený '\0'.
+ * @return Novoalokovaný řetězec literálu nebo NULL při chybě.
+ */
 char* str_to_str_literal(const char* str) {
     StringBuffer* sb = sb_create(strlen(str) + 1);
+    if (!sb) exit(0);
     sb_add_string(sb, "string@");
-    if (!sb)
-        return NULL;
     unsigned int i = 0;
     char         c = 0;
     while (str[i] != '\0') {
@@ -114,7 +165,7 @@ char* str_to_str_literal(const char* str) {
         else {
             char* char_str = malloc(2);
             if (!char_str)
-                return NULL;
+                exit(0);
             char_str[0] = c;
             char_str[1] = '\0';
             sb_add_string(sb, char_str);
@@ -124,6 +175,11 @@ char* str_to_str_literal(const char* str) {
     return sb_to_string_and_free(sb);
 }
 
+/**
+ * @brief Vygeneruje zásobníkové instrukce pro vyhodnocení výrazu na vrchol datového zásobníku.
+ * @param sb Buffer pro výstupní IFJcode26 kód.
+ * @param expr Ukazatel na uzel výrazu (Expr) v AST.
+ */
 void push_expr(StringBuffer* sb, Expr* expr) {
     char* value = NULL;
     switch (expr->expr_type) {
@@ -295,12 +351,19 @@ void push_expr(StringBuffer* sb, Expr* expr) {
     free(value);
 }
 
-// Navesti:
+/**
+ * @brief Sestaví unikátní název návěští pro řídicí strukturu ve funkci.
+ * @param func_name Název aktuální funkce.
+ * @param block_type_counter Počítadlo výskytů daného typu bloku ve funkci.
+ * @param block_type Typ bloku (např. "while", "if").
+ * @param block_part Část návěští (např. "start", "end", "else_start").
+ * @return Novoalokovaný řetězec s názvem návěští nebo NULL při chybě.
+ */
 char* label_name_to_str(const char* func_name, unsigned int block_type_counter, const char* block_type,
                         char* block_part) {
     StringBuffer* sb = sb_create(1024);
     if (!sb)
-        return NULL;
+        exit(0);
     char* counter_str = int_to_str("%d", (int)block_type_counter);
 
     // func_name$block_type$counter$block_part
@@ -315,10 +378,26 @@ char* label_name_to_str(const char* func_name, unsigned int block_type_counter, 
     return sb_to_string_and_free(sb);
 }
 
-// Stmts:
-
+/**
+ * @brief Vygeneruje IFJcode26 instrukce pro libovolný příkaz (statement) AST.
+ * @param sb Buffer pro výstupní kód.
+ * @param stmt Ukazatel na příkaz (ASTStmt).
+ * @param func_name Název aktuální funkce.
+ * @param while_counter Ukazatel na čítač while cyklů ve funkci.
+ * @param if_counter Ukazatel na čítač if podmínek ve funkci.
+ */
 void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
                    unsigned int* if_counter);
+
+/**
+ * @brief Vygeneruje kód pro cyklus while včetně návěští, podmínky a skoků.
+ * @param sb Buffer pro výstupní kód.
+ * @param cond Podmínkový výraz cyklu.
+ * @param do_block Tělo cyklu.
+ * @param func_name Název aktuální funkce.
+ * @param while_counter Ukazatel na čítač while cyklů (inkrementuje se).
+ * @param if_counter Ukazatel na čítač if podmínek pro vnořené příkazy.
+ */
 
 void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char* func_name,
                     unsigned int* while_counter, unsigned int* if_counter) {
@@ -361,6 +440,17 @@ void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char
     free(while_start);
     free(while_end);
 }
+
+ /**
+ * @brief Vygeneruje kód pro větvení if / else včetně návěští a skoků.
+ * @param sb Buffer pro výstupní kód.
+ * @param cond Podmínkový výraz větvení.
+ * @param if_block Blok příkazů pro větev pravdy.
+ * @param else_block Blok příkazů pro větev nepravdy (else).
+ * @param func_name Název aktuální funkce.
+ * @param while_counter Ukazatel na čítač while cyklů pro vnořené příkazy.
+ * @param if_counter Ukazatel na čítač if podmínek (inkrementuje se).
+ */
 void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* else_block, const char* func_name,
                  unsigned int* while_counter, unsigned int* if_counter) {
     char* if_else_start = label_name_to_str(func_name, *if_counter, "if", "else_start");
@@ -413,6 +503,14 @@ void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* els
     free(if_else_start);
     free(if_end);
 }
+
+ /**
+ * @brief Vygeneruje vyhodnocení výrazu a uložení výsledku ze zásobníku do proměnné.
+ * @param sb Buffer pro výstupní kód.
+ * @param name Název cílové proměnné.
+ * @param expr Výraz, jehož hodnota se má přiřadit.
+ * @param frame Identifikátor rámce/scope cílové proměnné.
+ */
 void generate_assign(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
     push_expr(sb, expr);
     char* var = var_to_str(name, frame);
@@ -421,6 +519,14 @@ void generate_assign(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
     sb_add_string(sb, "\n");
     free(var);
 }
+
+ /**
+ * @brief Vygeneruje deklaraci proměnné (DEFVAR) a její inicializační přiřazení.
+ * @param sb Buffer pro výstupní kód.
+ * @param name Název deklarované proměnné.
+ * @param expr Počáteční výraz proměnné.
+ * @param frame Identifikátor rámce/scope proměnné.
+ */
 void generate_decl(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
     char* var = var_to_str(name, frame);
     sb_add_string(sb, "DEFVAR ");
@@ -429,11 +535,26 @@ void generate_decl(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
     free(var);
     generate_assign(sb, name, expr, frame);
 }
+
+ /**
+ * @brief Vygeneruje vyhodnocení návratového výrazu a instrukci RETURN.
+ * @param sb Buffer pro výstupní kód.
+ * @param expr Návratový výraz funkce.
+ */
 void generate_return(StringBuffer* sb, Expr* expr) {
     push_expr(sb, expr);
     sb_add_string(sb, "RETURN\n");
 }
 
+/**
+ * @brief Vygeneruje IFJcode26 instrukce pro jeden příkaz (ASTStmt) na základě jeho typu
+ *        (deklarace, přiřazení, větvení if, cyklus while, návrat z funkce nebo výraz).
+ * @param sb Buffer, do kterého se zapisuje vygenerovaný kód.
+ * @param stmt Ukazatel na uzel příkazu v AST.
+ * @param func_name Název aktuálně generované funkce (slouží pro tvorbu unikátních návěští).
+ * @param while_counter Ukazatel na počítadlo cyklů while v aktuální funkci.
+ * @param if_counter Ukazatel na počítadlo podmínek if v aktuální funkci.
+ */
 void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
                    unsigned int* if_counter) {
     switch (stmt->type) {
@@ -469,7 +590,11 @@ void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsig
     }
 }
 
-// Funcs:
+/**
+ * @brief Vygeneruje kompletní tělo funkce včetně rámců, načtení parametrů a návratu.
+ * @param sb Buffer pro výstupní kód.
+ * @param func Ukazatel na definici funkce (ASTFunc) v AST.
+ */
 void generate_func(StringBuffer* sb, ASTFunc* func) {
     unsigned int while_counter = 0;
     unsigned int if_counter    = 0;
@@ -485,7 +610,7 @@ void generate_func(StringBuffer* sb, ASTFunc* func) {
     // DEFVAR x
     // POPS x
     for (size_t i = 0; i < func->param_count; i++) {
-        char* var = var_to_str(func->params[i].param_name, func->scope_id);
+        char* var = var_to_str(func->params[i].param_name, 0u);
         sb_add_string(sb, "DEFVAR ");
         sb_add_string(sb, var);
         sb_add_string(sb, "\n");
@@ -518,11 +643,15 @@ void generate_func(StringBuffer* sb, ASTFunc* func) {
     }
 }
 
-// Prog:
+/**
+ * @brief Vygeneruje celý výsledný program v jazyce IFJcode26 ze stromu ASTProgram.
+ * @param prog Ukazatel na kořenový uzel programu.
+ * @return Novoalokovaný řetězec se zdrojovým kódem IFJcode26 nebo NULL při chybě.
+ */
 char* generate_code(ASTProgram* prog) {
     StringBuffer* sb = sb_create(1024);
     if (!sb)
-        return NULL;
+        exit(0);
 
     sb_add_string(sb, ".IFJcode26\n");
     char  line[256];

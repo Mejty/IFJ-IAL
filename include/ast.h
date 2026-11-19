@@ -128,7 +128,6 @@ typedef struct {
     unsigned   param_count;
     DataType   ret_type;    // TYPE_UNKNOWN pokud neuveden
     ASTBlock*  func_body;
-    unsigned   scope_id;
 } ASTFunc;
 
 typedef struct {
