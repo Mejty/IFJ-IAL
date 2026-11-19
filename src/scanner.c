@@ -5,6 +5,24 @@
 #include <string.h>
 #include "../include/scanner.h"
 
+#define INDENT_MAX 256              // max. hloubka vnoreni bloku (velikost zasobniku)
+#define ERR_LEX 1                   // lexikalni chyba
+#define ERR_SYNTAX 2                // syntakticka chyba (nesedici odsazeni) - overit na foru
+#define ERR_INTERNAL 99             // interni chyba (napr. pretekl zasobnik)
+
+static int indent_stack[INDENT_MAX] = {0};  // urovne odsazeni, dno je vzdy 0
+static int indent_top = 0;                  // index vrcholu zasobniku
+
+static int pending_dedents = 0;             // kolik DEDENTu jeste ceka na vraceni
+static bool has_pending_token = false;      // je odlozeny token?
+static Token pending_token;                 // token odlozeny za INDENT/DEDENT
+
+static bool at_line_start = true;           // zacatek radku, zatim zadny token (true i pro 1. radek)
+static bool line_has_token = false;         // na aktualnim logickem radku uz byl token
+static int line_indent = 0;                 // pocet mezer na zacatku aktualniho radku
+static bool tab_seen = false;               // v odsazeni byl tabulator
+static int logical_indent = 0;              // odsazeni zacatku aktualniho logickeho radku
+
 static int curr_line = 1;
 static int curr_col = 1;
 int c = EOF;
@@ -15,7 +33,8 @@ typedef struct{
 } Keyword;
 
 //množina stavů KA
-typedef enum{
+typedef enum
+{
     Start,
     GT, LT, SLASH, EQUALS_S, EXCLAM_M, STRING, MULTILINE_STRING, DOT,
     LINE_COMMENT, BLOCK_COMMENT,
@@ -24,7 +43,8 @@ typedef enum{
         
 } STATES;
 
-static const Keyword Keywords[] = {
+static const Keyword Keywords[] =
+{
     {"def", TOK_KW_DEF},
     {"do", TOK_KW_DO},
     {"Double", TOK_KW_DOUBLE},
