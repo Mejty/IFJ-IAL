@@ -68,6 +68,16 @@ pkg_check_modules(CRITERION REQUIRED criterion)
 
 enable_testing()
 
+add_executable(runner_code_generator_tests
+    tests/code_generator_test.c
+    ${LIB_SOURCES}
+)
+
+target_include_directories(runner_code_generator_tests PRIVATE include SYSTEM PRIVATE ${CRITERION_INCLUDE_DIRS})
+target_link_libraries(runner_code_generator_tests PRIVATE ${CRITERION_LIBRARIES})
+
+add_test(NAME code_generator_test COMMAND runner_code_generator_tests)
+
 add_executable(runner_tests
     tests/bst_test.c
     ${LIB_SOURCES}

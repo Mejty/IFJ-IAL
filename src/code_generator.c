@@ -6,7 +6,7 @@
 #include <string.h>
 #define FUNC_FRAME 1
 // StringBuffer:
-static StringBuffer* sb_create(size_t initial_capacity) {
+StringBuffer* sb_create(size_t initial_capacity) {
     StringBuffer* sb = malloc(sizeof(StringBuffer));
     if (!sb)
         return NULL;
@@ -22,7 +22,7 @@ static StringBuffer* sb_create(size_t initial_capacity) {
     sb->size    = initial_capacity;
     return sb;
 }
-static char* sb_to_string_and_free(StringBuffer* sb) {
+char* sb_to_string_and_free(StringBuffer* sb) {
     if (sb == NULL)
         return NULL;
     char* code = sb->code;
@@ -31,7 +31,7 @@ static char* sb_to_string_and_free(StringBuffer* sb) {
 
     return code;
 }
-static void sb_add_string(StringBuffer* sb, const char* line) {
+void sb_add_string(StringBuffer* sb, const char* line) {
     size_t line_length = strlen(line);
     if (sb->length + line_length + 2 > sb->size) {
         while (sb->length + line_length + 2 > sb->size) {
@@ -48,7 +48,7 @@ static void sb_add_string(StringBuffer* sb, const char* line) {
 }
 
 // Vyrazy:
-static char* var_to_str(const char* name, unsigned frame) {
+char* var_to_str(const char* name, unsigned frame) {
     const char* frame_str = frame == 0 ? "GF@" : "LF@";
 
     int len = snprintf(NULL, 0, "%d", frame);
@@ -65,7 +65,7 @@ static char* var_to_str(const char* name, unsigned frame) {
 
     return var;
 }
-static char* int_to_str(const char* format, long long value) {
+char* int_to_str(const char* format, long long value) {
     int len = snprintf(NULL, 0, format, value);
 
     char* num = malloc(len + 1);
@@ -80,7 +80,7 @@ static char* int_to_str(const char* format, long long value) {
 
     return num;
 }
-static char* double_to_str(const char* format, double value) {
+char* double_to_str(const char* format, double value) {
     int len = snprintf(NULL, 0, format, value);
 
     char* num = malloc(len + 1);
@@ -95,7 +95,7 @@ static char* double_to_str(const char* format, double value) {
 
     return num;
 }
-static char* str_to_str_literal(const char* str) {
+char* str_to_str_literal(const char* str) {
     StringBuffer* sb = sb_create(strlen(str) + 1);
     sb_add_string(sb, "string@");
     if (!sb)
@@ -124,7 +124,7 @@ static char* str_to_str_literal(const char* str) {
     return sb_to_string_and_free(sb);
 }
 
-static void push_expr(StringBuffer* sb, Expr* expr) {
+void push_expr(StringBuffer* sb, Expr* expr) {
     char* value = NULL;
     switch (expr->expr_type) {
     case EXPR_INT: {
@@ -219,53 +219,53 @@ static void push_expr(StringBuffer* sb, Expr* expr) {
         return;
     }
     case EXPR_FUNC: {
-        char* func_name = expr->data.func.name;
+        char*  func_name = expr->data.func.name;
         Expr** func_args = expr->data.func.args;
 
         if (strcmp("toStr", func_name) == 0) {
             push_expr(sb, func_args[0]);
             switch (func_args[0]->data_type) {
-                case  TYPE_INT: {
-                    sb_add_string(sb, "INT2STRS");
-                    break;
-                }
-                case  TYPE_DOUBLE: {
-                    sb_add_string(sb, "FLOAT2STRS");
-                    break;
-                }
-                default: {
-                    break;
-                }
+            case TYPE_INT: {
+                sb_add_string(sb, "INT2STRS");
+                break;
+            }
+            case TYPE_DOUBLE: {
+                sb_add_string(sb, "FLOAT2STRS");
+                break;
+            }
+            default: {
+                break;
+            }
             }
             return;
         }
         if (strcmp("toInt", func_name) == 0) {
             push_expr(sb, func_args[0]);
             switch (func_args[0]->data_type) {
-                case  TYPE_INT: {
-                    sb_add_string(sb, "STRI2INTS");
-                    break;
-                }
-                case  TYPE_DOUBLE: {
-                    sb_add_string(sb, "FLOAT2INTS");
-                    break;
-                }
-                default: {
-                    break;
-                }
+            case TYPE_INT: {
+                sb_add_string(sb, "STRI2INTS");
+                break;
+            }
+            case TYPE_DOUBLE: {
+                sb_add_string(sb, "FLOAT2INTS");
+                break;
+            }
+            default: {
+                break;
+            }
             }
             return;
         }
         if (strcmp("toDouble", func_name) == 0) {
             push_expr(sb, func_args[0]);
             switch (func_args[0]->data_type) {
-                case  TYPE_INT: {
-                    sb_add_string(sb, "INT2FLOATS");
-                    break;
-                }
-                default: {
-                    break;
-                }
+            case TYPE_INT: {
+                sb_add_string(sb, "INT2FLOATS");
+                break;
+            }
+            default: {
+                break;
+            }
             }
             return;
         }
@@ -296,8 +296,8 @@ static void push_expr(StringBuffer* sb, Expr* expr) {
 }
 
 // Navesti:
-static char* label_name_to_str(const char* func_name, unsigned int block_type_counter, const char* block_type,
-                               char* block_part) {
+char* label_name_to_str(const char* func_name, unsigned int block_type_counter, const char* block_type,
+                        char* block_part) {
     StringBuffer* sb = sb_create(1024);
     if (!sb)
         return NULL;
@@ -317,11 +317,11 @@ static char* label_name_to_str(const char* func_name, unsigned int block_type_co
 
 // Stmts:
 
-static void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
-                          unsigned int* if_counter);
+void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
+                   unsigned int* if_counter);
 
-static void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char* func_name,
-                           unsigned int* while_counter, unsigned int* if_counter) {
+void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char* func_name,
+                    unsigned int* while_counter, unsigned int* if_counter) {
     char* while_start = label_name_to_str(func_name, *while_counter, "while", "start");
     char* while_end   = label_name_to_str(func_name, (*while_counter)++, "while", "end");
 
@@ -361,8 +361,8 @@ static void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, con
     free(while_start);
     free(while_end);
 }
-static void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* else_block, const char* func_name,
-                        unsigned int* while_counter, unsigned int* if_counter) {
+void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* else_block, const char* func_name,
+                 unsigned int* while_counter, unsigned int* if_counter) {
     char* if_else_start = label_name_to_str(func_name, *if_counter, "if", "else_start");
     char* if_end        = label_name_to_str(func_name, (*if_counter)++, "if", "end");
 
@@ -413,7 +413,7 @@ static void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlo
     free(if_else_start);
     free(if_end);
 }
-static void generate_assign(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
+void generate_assign(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
     push_expr(sb, expr);
     char* var = var_to_str(name, frame);
     sb_add_string(sb, "POPS ");
@@ -421,7 +421,7 @@ static void generate_assign(StringBuffer* sb, char* name, Expr* expr, unsigned f
     sb_add_string(sb, "\n");
     free(var);
 }
-static void generate_decl(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
+void generate_decl(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
     char* var = var_to_str(name, frame);
     sb_add_string(sb, "DEFVAR ");
     sb_add_string(sb, var);
@@ -429,13 +429,13 @@ static void generate_decl(StringBuffer* sb, char* name, Expr* expr, unsigned fra
     free(var);
     generate_assign(sb, name, expr, frame);
 }
-static void generate_return(StringBuffer* sb, Expr* expr) {
+void generate_return(StringBuffer* sb, Expr* expr) {
     push_expr(sb, expr);
     sb_add_string(sb, "RETURN\n");
 }
 
-static void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
-                          unsigned int* if_counter) {
+void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
+                   unsigned int* if_counter) {
     switch (stmt->type) {
     case STMT_DECL: {
         generate_decl(sb, stmt->data.decl.name, stmt->data.decl.value, stmt->data.decl.scope_id);
@@ -446,7 +446,8 @@ static void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name
         break;
     }
     case STMT_IF: {
-        generate_if(sb, stmt->data.if_stmt.cond, stmt->data.if_stmt.then_block, stmt->data.if_stmt.else_block, func_name, while_counter, if_counter);
+        generate_if(sb, stmt->data.if_stmt.cond, stmt->data.if_stmt.then_block, stmt->data.if_stmt.else_block,
+                    func_name, while_counter, if_counter);
         break;
     }
     case STMT_WHILE: {
@@ -469,7 +470,7 @@ static void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name
 }
 
 // Funcs:
-static void generate_func(StringBuffer* sb, ASTFunc* func) {
+void generate_func(StringBuffer* sb, ASTFunc* func) {
     unsigned int while_counter = 0;
     unsigned int if_counter    = 0;
 
@@ -524,9 +525,10 @@ char* generate_code(ASTProgram* prog) {
         return NULL;
 
     sb_add_string(sb, ".IFJcode26\n");
-    char line[256];
+    char  line[256];
     FILE* file = fopen("built-in_functions.txt", "r");
-    if (!file) exit(0);
+    if (!file)
+        exit(0);
     while (fgets(line, sizeof(line), file) != NULL) {
         sb_add_string(sb, line);
     }

@@ -3,10 +3,4 @@
 
 #include "../include/code_generator.h"
 
-typedef struct {
-    char*  code;
-    size_t length;
-    size_t size;
-} StringBuffer;
-
 #endif
