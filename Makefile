@@ -9,7 +9,6 @@ BUILD_DIR := build
 TARGET := ifj
 LIB_ARCHIVE := $(BUILD_DIR)/libifj.a
 
-# Vsechny .c soubory v src/ krome main.c
 ALL_SRC := $(wildcard src/*.c)
 MAIN_SRC := src/main.c
 LIB_SOURCES := $(filter-out $(MAIN_SRC),$(ALL_SRC))
@@ -28,7 +27,6 @@ CRITERION_LIBS := $(shell pkg-config --libs criterion 2>/dev/null || echo "-lcri
 
 .PHONY: build check build-check test clean
 
-# Vychozi cil: vytvori prave jeden spustitelny soubor ($(TARGET))
 build: $(TARGET)
 
 $(BUILD_DIR)/lib/%.o: src/%.c
@@ -46,7 +44,6 @@ $(MAIN_OBJ): $(MAIN_SRC)
 $(TARGET): $(MAIN_OBJ) $(LIB_ARCHIVE)
 	$(CC) $(CFLAGS) $(MAIN_OBJ) $(LIB_ARCHIVE) -o $@ $(LDFLAGS)
 
-# Kontrola stylu a staticka analyza (bezpecna i kdyz nastroje chybi)
 check:
 	@if command -v clang-format >/dev/null 2>&1; then \
 		echo "Kontrola formatovani (clang-format --dry-run --Werror)..."; \
@@ -63,7 +60,6 @@ check:
 
 build-check: check build
 
-# Testy linkovane proti stejne staticke knihovne
 $(BUILD_DIR)/tests/%: tests/%.c $(LIB_ARCHIVE)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(CRITERION_CFLAGS) $< $(LIB_ARCHIVE) -o $@ $(CRITERION_LIBS) $(LDFLAGS)
