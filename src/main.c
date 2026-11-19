@@ -2,6 +2,7 @@
 #include "../include/code_generator.h"
 #include "../include/ll.h"
 #include "../include/semantics.h"
+#include "../include/symtable.h"
 #include <stdio.h>
 #include <stdlib.h>
 
