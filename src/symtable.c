@@ -23,15 +23,20 @@ Symtable* symtable_init() {
     return new_symtable;
 }
 
-bool symtable_insert_func(Symtable* symtable, const char* name, FuncAttrib attr) {
+int symtable_insert_func(Symtable* symtable, const char* name, FuncAttrib attr) {
     if (!symtable || !name) {
-        return false;
+        return 99;
+    }
+
+    // Pokud se jedna o redefinici -> error 4
+    if (bst_search(symtable->tree, name)) {
+        return 4;
     }
 
     SymbolData* sym_data = (SymbolData*)malloc(sizeof(SymbolData));
 
     if (!sym_data) {
-        return false;
+        return 99;
     }
 
     sym_data->symbol_type              = TYPE_FUNC;
@@ -39,22 +44,28 @@ bool symtable_insert_func(Symtable* symtable, const char* name, FuncAttrib attr)
 
     if (!bst_insert(symtable->tree, name, sym_data)) {
         free(sym_data);
-        return false;
+        return 99;
     }
 
     symtable->size += 1;
-    return true;
+    return 0;
 }
 
-bool symtable_insert_var(Symtable* symtable, const char* name, VarAttrib attr) {
+int symtable_insert_var(Symtable* symtable, const char* name, VarAttrib attr) {
     if (!symtable || !name) {
-        return false;
+        return 99;
+    }
+
+    // Pokud se jedna o redefinici -> error 4
+    if (bst_search(symtable->tree, name)) {
+        return 4;
     }
 
     SymbolData* sym_data = (SymbolData*)malloc(sizeof(SymbolData));
 
+    // interni chyba prekladace
     if (!sym_data) {
-        return false;
+        return 99;
     }
 
     sym_data->symbol_type             = TYPE_VAR;
@@ -62,11 +73,11 @@ bool symtable_insert_var(Symtable* symtable, const char* name, VarAttrib attr) {
 
     if (!bst_insert(symtable->tree, name, sym_data)) {
         free(sym_data);
-        return false;
+        return 99;
     }
 
     symtable->size += 1;
-    return true;
+    return 0;    // uspesne pridany novy var
 }
 
 SymbolData* symtable_search(const Symtable* symtable, const char* name) {

@@ -23,17 +23,23 @@
 #define SCOPE_MANAGER_H
 
 #include "symbol_data.h"
-
-/**
- * @brief Správce hierarchie scope
- */
-typedef struct ScopeManager ScopeManager;
+#include "symtable.h"
 
 /**
  * @brief Jeden scope v hierarchii
  */
 typedef struct Scope Scope;
 
+/**
+ * @brief Správce hierarchie scope
+ */
+typedef struct ScopeManager ScopeManager;
+
+struct ScopeManager {
+    Scope*    top;
+    Symtable* global_table;
+    int       depth;
+};
 /**
  * @brief Inicializuje správce scope a vytvoří globální tabulku symbolů
  *

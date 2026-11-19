@@ -54,7 +54,7 @@ typedef struct {
     DataType data_type;     /// dat. typ proměnné
     bool     defined;       // je proměnná definovaná/deklarovaná
     bool     modifiable;    // je typu var/val (modifikovatelná)
-    char*    ir_names;      // jmeno promenne v IR (kvuli shadowingu)
+    unsigned scope_id;      // id scopu, ve kterem se nachazi, ciste se jen inkrementuje
 } VarAttrib;
 
 /**
