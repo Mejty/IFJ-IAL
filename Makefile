@@ -2,7 +2,7 @@ CC = gcc
 CFLAGS = -std=c23 -Wall -Wextra -pedantic -O2 -Iinclude -Isrc -I.
 TARGET = ifj26
 OBJS = ast.o bst.o buffer.o ll.o main.o parser.o psa.o scanner.o scope_manager.o stack.o symtable.o
-HEADERS = $(wildcard *.h include/*.h src/*.h)
+HEADERS = $(wildcard src/*.h)
 
 vpath %.c . src
 
