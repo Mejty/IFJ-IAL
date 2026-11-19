@@ -1,5 +1,6 @@
 #include "semantics.h"
 #include "ast.h"
+#include "builtins.h"
 #include "scope_manager.h"
 #include "symbol_data.h"
 #include "symtable.h"
@@ -46,12 +47,12 @@ static bool fill_symtable_with_user_funcs(ASTFunc* function, Symtable* glob_symt
     };
 
     if (!func_attr.params && function->param_count > 0) {
-        return false;
+        exit(99);
     }
 
     // redefinice funkce v tabulce
-    if (symtable_insert_func(glob_symtable, function->name, func_attr) == true) {
-        return false;                                                 // TODO: return_error
+    if (symtable_insert_func(glob_symtable, function->name, func_attr) != 0) {
+        exit(4);                                                      // TODO: return_error
     }
 
     return true;
@@ -69,19 +70,19 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
         if (!sym_data || sym_data->symbol_type == TYPE_FUNC) {
             // pokus o prirazeni neexistuji promenne nebo zapis do funkce
             // TODO: error (3)
-            return false;
+            exit(3);
         }
 
         if (sym_data->SymbolAttrib.var_attrib.modifiable == false) {
             // pokus o zapsani do val (nemodifiable) [parametry funkce nebo ciste vals]
             // TODO: error (7)
-            return false;
+            exit(7);
         }
 
         DataType expr_type = analyze_expr(stmt->data.assign.value, &sem_context->mgr);
         DataType stmt_type = sym_data->SymbolAttrib.var_attrib.data_type;
         if ((expr_type != stmt_type) && !(stmt_type == TYPE_DOUBLE && expr_type == TYPE_INT)) {
-            return false;
+            exit(6);
             // error prirazeni jine hodnoty (6)
         }
 
@@ -97,7 +98,7 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
         // neexistujijci dat. typ
         if (expr_type == TYPE_BOOL) {
             // TODO: error (6)
-            return false;
+            exit(6);
         }
 
         // Data inffering (pretypovani / zjisteni vysledneho dat. typu)
@@ -107,7 +108,7 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
             DataType decl_type = stmt->data.decl.type;
             if ((expr_type != decl_type) && !(decl_type == TYPE_DOUBLE && expr_type == TYPE_INT)) {
                 // TODO: error (6)
-                return false;
+                exit(6);
             }
         }
 
@@ -124,7 +125,7 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
 
         if (!res) {
             // TODO error(4) redefinice promenne
-            return false;
+            exit(4);
         }
 
         return true;
@@ -142,7 +143,7 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
         if (cond_type != TYPE_BOOL) {
             // TODO: error(6)
             // nekompatibilni podminka if
-            return false;
+            exit(6);
         }
 
         traverse_block(stmt->data.if_stmt.then_block, sem_context);
@@ -160,7 +161,7 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
         if (cond_type != TYPE_BOOL) {
             // TODO: error(6)
             // nekompatibilni podminka if
-            return false;
+            exit(6);
         }
 
         traverse_block(stmt->data.while_stmt.do_block, sem_context);
@@ -172,14 +173,14 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
         if (sem_context->cur_ret_type == TYPE_UNKNOWN) {
             // TODO error(6)
             // volani return bez navratoveho dat. typu
-            return false;
+            exit(6);
         }
 
         if (stmt->data.return_value == NULL) {
             if (sem_context->cur_ret_type != TYPE_UNIT) {
                 // TODO error(6)
                 // samostatny return neracejici Unit
-                return false;
+                exit(6);
             }
 
             return true;
@@ -188,7 +189,7 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
         DataType expr_type = analyze_expr(stmt->data.return_value, &sem_context->mgr);
 
         if (expr_type == TYPE_BOOL) {
-            return false;
+            exit(6);
             // TODO: error(6)
         }
 
@@ -198,7 +199,7 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
 
         DataType expected = sem_context->cur_ret_type;
         if ((expr_type != expected) && !(expected == TYPE_DOUBLE && expr_type == TYPE_INT)) {
-            return false;
+            exit(6);
             // TODO: error(6)
         }
 
@@ -245,17 +246,17 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
 
         // pokud nebyl nalezen symbol, jedna se o chybu 3 (pouziti nedefinovane promenne)
         if (!sym_data) {
-            return TYPE_UNIT;
+            exit(3);
             // TODO: dodelat error handling
         }
 
         if (sym_data->symbol_type != TYPE_VAR) {
-            return TYPE_UNIT;
+            exit(3);
             // TODO: dodelat error handling (id aint var)
         }
 
         if (!sym_data->SymbolAttrib.var_attrib.defined) {
-            return TYPE_UNIT;
+            exit(3);
             // TODO: dodelat error handling (undefined var)
         }
 
@@ -271,7 +272,7 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
 
         if (expr->data.unary.operator== OP_NEG) {
             if (operand_type != TYPE_INT && operand_type != TYPE_DOUBLE) {
-                return TYPE_UNIT;
+                exit(6);
                 // TODO: error (negace lze provest pouze u int a double)
             }
 
@@ -279,7 +280,7 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
             return operand_type;
         }
 
-        return TYPE_UNKNOWN;
+        exit(99);
     }
 
     // binarni operatory (+ - * / == ...)
@@ -305,7 +306,7 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
                 return result_type;
             }
 
-            return TYPE_UNIT;
+            exit(6);
             // TODO: error (operace + - * / lze provest pouze u int, double a string (pro +)) (6)
         }
 
@@ -323,7 +324,7 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
                 return TYPE_BOOL;
             }
 
-            return TYPE_UNIT;
+            exit(6);
             // TODO: error (operace porovnani lze provest pouze u stejnych typu) (6)
         }
 
@@ -341,7 +342,7 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
                 return TYPE_BOOL;
             }
 
-            return TYPE_UNIT;
+            exit(6);
             // TODO: error (operace porovnani lze provest pouze u stejnych typu) (6)
         }
 
@@ -352,19 +353,19 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
         SymbolData* sym_data = scope_get_symbol(mgr, expr->data.func.name);
 
         if (!sym_data) {
-            return TYPE_UNIT;
+            exit(3);
             // TODO: error volani nedefinovane funkce (3)
         }
 
         if (sym_data->symbol_type != TYPE_FUNC) {
-            return TYPE_UNIT;
+            exit(3);
             // TODO: error volani nedefinovane funkce [promenne v tomto pripade] (3)
         }
 
         FuncAttrib* func_attr = &sym_data->SymbolAttrib.func_attrib;
 
         if (expr->data.func.argc != func_attr->param_cnt) {
-            return TYPE_UNIT;
+            exit(5);
             // TODO: error spatny pocet parametru (5)
         }
 
@@ -373,10 +374,11 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
 
             DataType param_type = func_attr->params[i].param_type;
 
-            bool res = (arg_type == param_type) || (param_type == TYPE_DOUBLE && arg_type == TYPE_INT);
+            bool res = (arg_type == param_type) || (param_type == TYPE_DOUBLE && arg_type == TYPE_INT) ||
+                       (param_type == TYPE_ANY && arg_type != TYPE_BOOL && arg_type != TYPE_UNKNOWN);
 
             if (!res) {
-                return TYPE_UNIT;
+                exit(5);
                 // TODO: error spatny typ parametru (5)
             }
         }
@@ -386,7 +388,7 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
     }
     }
 
-    return TYPE_UNKNOWN;
+    exit(99);
 }
 
 static bool traverse_block(ASTBlock* block, SemContext* sem_context) {
@@ -416,7 +418,7 @@ static bool analyze_func(ASTFunc* func, SemContext* sem_context) {
     if (!func || !sem_context) {
         // TODO err 99
 
-        return false;
+        exit(99);
     }
     sem_context->cur_ret_type  = func->ret_type;
     sem_context->next_scope_id = 1;
@@ -432,7 +434,7 @@ static bool analyze_func(ASTFunc* func, SemContext* sem_context) {
         if (!scope_insert_var(&sem_context->mgr, func->params[i].param_name, parameter_attribs)) {
             scope_exit(&sem_context->mgr);
             // TODO: error(4)
-            return false;
+            exit(4);
         }
     }
 
@@ -455,28 +457,37 @@ static bool analyze_func(ASTFunc* func, SemContext* sem_context) {
     return true;
 }
 
-bool semantics_analyze(ASTProgram* program, Symtable* glob_symtable) {    // NOLINT
+bool semantics_analyze(ASTProgram* program) {    // NOLINT
+    if (!program) {
+        exit(99);
+    }
+
     SemContext sem_context = {0};
 
     if (!scope_manager_init(&sem_context.mgr)) {
-        return false;
+        exit(99);
     }
 
     size_t main_count = 0;
     // funkce naplni glob_symtable definicemi uzivatelskych funkci
+
+    if (!builtins_fill_symtable(sem_context.mgr.global_table)) {
+        return false;
+    }
+
     for (size_t i = 0; i < program->count; i++) {
         ASTFunc* f = program->funcs[i];
 
         if (f->is_main) {
             main_count++;
             if (main_count > 1) {
-                return false;
+                exit(4);
             }    // TODO; error 4 vice @main
             if (f->param_count > 0) {
-                return false;
+                exit(5);
             }    // TODO: error 5 vice parametru main
             if (f->ret_type != TYPE_UNIT) {
-                return false;
+                exit(6);
             }    // TODO: error 6, chybna navratova funkce main}
         }
 
@@ -484,7 +495,7 @@ bool semantics_analyze(ASTProgram* program, Symtable* glob_symtable) {    // NOL
     }
 
     if (main_count == 0) {
-        return false;    // TODO: error 3, chybi main
+        exit(3);
     }
 
     // projdou se jednotlive tela funkci
@@ -493,6 +504,8 @@ bool semantics_analyze(ASTProgram* program, Symtable* glob_symtable) {    // NOL
             return false;
         }
     }
+
+    scope_manager_destroy(&sem_context.mgr);
 
     return true;
 }
