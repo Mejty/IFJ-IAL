@@ -93,15 +93,21 @@ SymbolData* symtable_search(const Symtable* symtable, const char* name) {
 static void symdata_free_func(void* data) {
     SymbolData* typed_data = (SymbolData*)data;
 
-    if (typed_data->symbol_type == TYPE_FUNC) {
-        FuncParam* func_params = typed_data->SymbolAttrib.func_attrib.params;
+    if (typed_data) {
+        if (typed_data->symbol_type == TYPE_FUNC) {
+            FuncAttrib func_attribs = typed_data->SymbolAttrib.func_attrib;
 
-        if (func_params) {
-            free(func_params);
+            if (func_attribs.params && !func_attribs.is_builtin) {
+                for (size_t i = 0; i < func_attribs.param_cnt; i++) {
+                    free(func_attribs.params[i].param_name);
+                }
+                free(func_attribs.params);
+            }
         }
+        free(typed_data);
     }
 
-    free(typed_data);
+    return;
 }
 
 void symtable_delete(Symtable* symtable, const char* name) {
