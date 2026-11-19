@@ -24,12 +24,12 @@
 StringBuffer* sb_create(size_t initial_capacity) {
     StringBuffer* sb = malloc(sizeof(StringBuffer));
     if (!sb)
-        exit(0);
+        exit(2);
 
     sb->code = malloc(initial_capacity);
     if (!sb->code) {
         free(sb);
-        exit(0);
+        exit(2);
     }
 
     sb->code[0] = '\0';
@@ -45,7 +45,7 @@ StringBuffer* sb_create(size_t initial_capacity) {
  */
 char* sb_to_string_and_free(StringBuffer* sb) {
     if (sb == NULL)
-        exit(0);
+        exit(2);
     char* code = sb->code;
 
     free(sb);
@@ -87,12 +87,12 @@ char* var_to_str(const char* name, unsigned frame) {
 
     char* var = malloc(3 + len + strlen(name) + 1);
     if (!var)
-        exit(0);
+        exit(2);
 
     int a = snprintf(var, 3 + len + strlen(name) + 1, "%s%s$%d", frame_str, name, frame);
     if (a < 0) {
         free(var);
-        exit(0);
+        exit(2);
     }
 
     return var;
@@ -109,12 +109,12 @@ char* int_to_str(const char* format, long long value) {
 
     char* num = malloc(len + 1);
     if (!num)
-        exit(0);
+        exit(2);
 
     int a = snprintf(num, len + 1, format, value);
     if (a < 0) {
         free(num);
-        exit(0);
+        exit(2);
     }
 
     return num;
@@ -131,12 +131,12 @@ char* double_to_str(const char* format, double value) {
 
     char* num = malloc(len + 1);
     if (!num)
-        exit(0);
+        exit(2);
 
     int a = snprintf(num, len + 1, format, value);
     if (a < 0) {
         free(num);
-        exit(0);
+        exit(2);
     }
 
     return num;
@@ -149,7 +149,8 @@ char* double_to_str(const char* format, double value) {
  */
 char* str_to_str_literal(const char* str) {
     StringBuffer* sb = sb_create(strlen(str) + 1);
-    if (!sb) exit(0);
+    if (!sb)
+        exit(2);
     sb_add_string(sb, "string@");
     unsigned int i = 0;
     char         c = 0;
@@ -165,7 +166,7 @@ char* str_to_str_literal(const char* str) {
         else {
             char* char_str = malloc(2);
             if (!char_str)
-                exit(0);
+                exit(2);
             char_str[0] = c;
             char_str[1] = '\0';
             sb_add_string(sb, char_str);
@@ -363,7 +364,7 @@ char* label_name_to_str(const char* func_name, unsigned int block_type_counter, 
                         char* block_part) {
     StringBuffer* sb = sb_create(1024);
     if (!sb)
-        exit(0);
+        exit(2);
     char* counter_str = int_to_str("%d", (int)block_type_counter);
 
     // func_name$block_type$counter$block_part
@@ -441,7 +442,7 @@ void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char
     free(while_end);
 }
 
- /**
+/**
  * @brief Vygeneruje kód pro větvení if / else včetně návěští a skoků.
  * @param sb Buffer pro výstupní kód.
  * @param cond Podmínkový výraz větvení.
@@ -504,7 +505,7 @@ void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* els
     free(if_end);
 }
 
- /**
+/**
  * @brief Vygeneruje vyhodnocení výrazu a uložení výsledku ze zásobníku do proměnné.
  * @param sb Buffer pro výstupní kód.
  * @param name Název cílové proměnné.
@@ -520,7 +521,7 @@ void generate_assign(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
     free(var);
 }
 
- /**
+/**
  * @brief Vygeneruje deklaraci proměnné (DEFVAR) a její inicializační přiřazení.
  * @param sb Buffer pro výstupní kód.
  * @param name Název deklarované proměnné.
@@ -536,7 +537,7 @@ void generate_decl(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
     generate_assign(sb, name, expr, frame);
 }
 
- /**
+/**
  * @brief Vygeneruje vyhodnocení návratového výrazu a instrukci RETURN.
  * @param sb Buffer pro výstupní kód.
  * @param expr Návratový výraz funkce.
@@ -651,20 +652,112 @@ void generate_func(StringBuffer* sb, ASTFunc* func) {
 char* generate_code(ASTProgram* prog) {
     StringBuffer* sb = sb_create(1024);
     if (!sb)
-        exit(0);
+        exit(2);
 
     sb_add_string(sb, ".IFJcode26\n");
-    char  line[256];
-    FILE* file = fopen("built-in_functions.txt", "r");
-    if (!file)
-        exit(0);
-    while (fgets(line, sizeof(line), file) != NULL) {
-        sb_add_string(sb, line);
-    }
-    int a = fclose(file);
-    if (!a) {
-        exit(0);
-    }
+    static const char* BUILTIN_FUNCTIONS =
+        "LABEL print\n"
+        "CREATEFRAME\n"
+        "PUSHFRAME\n"
+        "DEFVAR LF@x$print\n"
+        "POPS LF@x$print\n"
+        "WRITE LF@x$print\n"
+        "PUSHS nil@nil\n"
+        "POPFRAME\n"
+        "RETURN\n"
+        "\n"
+        "LABEL readline\n"
+        "CREATEFRAME\n"
+        "PUSHFRAME\n"
+        "DEFVAR LF@str$readLine\n"
+        "READ LF@str$readLine string\n"
+        "PUSHS LF@str$readLine\n"
+        "POPFRAME\n"
+        "RETURN\n"
+        "\n"
+        "LABEL readInt\n"
+        "CREATEFRAME\n"
+        "PUSHFRAME\n"
+        "DEFVAR LF@str$readInt\n"
+        "READ LF@str$readInt int\n"
+        "PUSHS LF@str$readInt\n"
+        "POPFRAME\n"
+        "RETURN\n"
+        "\n"
+        "LABEL readDouble\n"
+        "CREATEFRAME\n"
+        "PUSHFRAME\n"
+        "DEFVAR LF@str$readDouble\n"
+        "READ LF@str$readDouble float\n"
+        "PUSHS LF@str$readDouble\n"
+        "POPFRAME\n"
+        "RETURN\n"
+        "\n"
+        "LABEL strLength\n"
+        "CREATEFRAME\n"
+        "PUSHFRAME\n"
+        "DEFVAR LF@str$strLength\n"
+        "POPS LF@str$strLength\n"
+        "DEFVAR LF@var$strLength\n"
+        "STRLEN LF@var$strLength LF@str$strLength\n"
+        "PUSHS LF@var$strLength\n"
+        "POPFRAME\n"
+        "RETURN\n"
+        "\n"
+        "LABEL ord\n"
+        "CREATEFRAME\n"
+        "PUSHFRAME\n"
+        "DEFVAR LF@int$ord\n"
+        "POPS LF@int$ord\n"
+        "DEFVAR LF@str$ord\n"
+        "POPS LF@str$ord\n"
+        "DEFVAR LF@var$ord\n"
+        "STRI2INT LF@var$ord LF@str$ord LF@int$ord\n"
+        "PUSHS LF@var$ord\n"
+        "POPFRAME\n"
+        "RETURN\n"
+        "\n"
+        "LABEL $subStr\n"
+        "CREATEFRAME\n"
+        "PUSHFRAME\n"
+        "DEFVAR LF@end\n"
+        "POPS LF@end\n"
+        "DEFVAR LF@start\n"
+        "POPS LF@start\n"
+        "DEFVAR LF@value\n"
+        "POPS LF@value\n"
+        "DEFVAR LF@len\n"
+        "STRLEN LF@len LF@value\n"
+        "DEFVAR LF@cond\n"
+        "DEFVAR LF@res\n"
+        "MOVE LF@res string@\n"
+        "DEFVAR LF@i\n"
+        "MOVE LF@i LF@start\n"
+        "DEFVAR LF@char\n"
+        "LT LF@cond LF@start int@0\n"
+        "JUMPIFEQ $substr$err40 LF@cond bool@true\n"
+        "LT LF@cond LF@end int@0\n"
+        "JUMPIFEQ $substr$err40 LF@cond bool@true\n"
+        "GT LF@cond LF@start LF@end\n"
+        "JUMPIFEQ $substr$err40 LF@cond bool@true\n"
+        "LT LF@cond LF@start LF@len\n"
+        "JUMPIFEQ $substr$err40 LF@cond bool@false\n"
+        "GT LF@cond LF@end LF@len\n"
+        "JUMPIFEQ $substr$err40 LF@cond bool@true\n"
+        "LABEL $substr$loop_start\n"
+        "LT LF@cond LF@i LF@end\n"
+        "JUMPIFEQ $substr$loop_end LF@cond bool@false\n"
+        "GETCHAR LF@char LF@value LF@i\n"
+        "CONCAT LF@res LF@res LF@char\n"
+        "ADD LF@i LF@i int@1\n"
+        "JUMP $substr$loop_start\n"
+        "LABEL $substr$loop_end\n"
+        "PUSHS LF@res\n"
+        "POPFRAME\n"
+        "RETURN\n"
+        "LABEL $substr$err40\n"
+        "EXIT int@40\n";
+    sb_add_string(sb, BUILTIN_FUNCTIONS);
 
     for (size_t i = 0; i < prog->count; i++) {
         ASTFunc* func = prog->funcs[i];
