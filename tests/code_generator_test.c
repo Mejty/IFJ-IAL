@@ -1,3 +1,8 @@
+/*
+    kód generovany ai
+    promt: udelej mi unit testy na funkce kod generatoru s pouzitim Criterionu
+*/
+
 #include "../include/ast.h"
 #include "../include/code_generator.h"
 #include "../include/symbol_data.h"
