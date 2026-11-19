@@ -21,7 +21,9 @@ set(LIB_SOURCES
 )
 
 # Vytvoření hlavního programu
-add_executable(IFJ-IAL src/main.c ${LIB_SOURCES})
+add_executable(IFJ-IAL src/main.c ${LIB_SOURCES}
+    include/builtins.h
+    src/builtins.c)
 target_include_directories(IFJ-IAL PRIVATE include)
 
 # Aktivace clang-tidy pouze pro hlavní aplikaci

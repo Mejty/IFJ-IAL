@@ -25,20 +25,15 @@ typedef enum {
  * @brief Enum s datovými typy podporovanými IFJ26
  *
  */
-typedef enum {
-    TYPE_INT,
-    TYPE_DOUBLE,
-    TYPE_STR,
-    TYPE_UNIT,
-} DataType;
+typedef enum { TYPE_INT, TYPE_DOUBLE, TYPE_STR, TYPE_UNIT, TYPE_BOOL, TYPE_UNKNOWN, TYPE_ANY } DataType;
 
 /**
  * @brief Struktura pro parametry funkce
  *
  */
 typedef struct {
-    char*    param_name;       /// Název parametru
-    DataType param_type;       /// Dat. typ argumentu
+    char*    param_name;    /// Název parametru
+    DataType param_type;    /// Dat. typ argumentu
 } FuncParam;
 
 /**
@@ -49,6 +44,7 @@ typedef struct {
     unsigned   param_cnt;      /// počet parametrů funkce
     DataType   return_type;    /// navratový typ funkce
     FuncParam* params;         /// všechny parametry funkce
+    bool       is_builtin;     // priznak, zda se jedna o builtin funkci
 } FuncAttrib;
 
 /**
@@ -56,9 +52,10 @@ typedef struct {
  *
  */
 typedef struct {
-    DataType data_type;        /// dat. typ proměnné
-    bool     defined;          // je proměnná definovaná/deklarovaná
-    bool     modifiable;       // je typu var/val (modifikovatelná)
+    DataType data_type;     /// dat. typ proměnné
+    bool     defined;       // je proměnná definovaná/deklarovaná
+    bool     modifiable;    // je typu var/val (modifikovatelná)
+    unsigned scope_id;      // id lokalniho scopu
 } VarAttrib;
 
 /**
