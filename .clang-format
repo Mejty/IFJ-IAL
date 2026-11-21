@@ -1,0 +1,53 @@
+Language: Cpp
+BasedOnStyle: LLVM
+
+# Odsazení a tabulátory
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+
+# Složené závorky na stejném řádku (včetně funkcí a struktur)
+BreakBeforeBraces: Attach
+
+# Zarovnání ukazatelů u názvu proměnné (např. char* ptr)
+PointerAlignment: Left
+
+# Maximální délka řádku
+ColumnLimit: 120
+
+# Zákaz zkracování bloků, podmínek a funkcí do jednoho řádku
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+
+# Formátování mezer
+SpaceBeforeParens: ControlStatements
+SpaceAfterCStyleCast: false
+SpacesInParentheses: false
+SpacesInSquareBrackets: false
+
+# Ostatní standardní konvence
+InsertNewlineAtEOF: true
+KeepEmptyLinesAtTheStartOfBlocks: false
+MaxEmptyLinesToKeep: 1
+SortIncludes: CaseSensitive
+LineEnding: LF
+
+# Zarovná názvy proměnných a jejich typy pod sebe
+AlignConsecutiveDeclarations: Consecutive
+
+# Zarovná operátory přiřazení (=) pod sebe
+AlignConsecutiveAssignments: Consecutive
+
+# Zarovná hodnoty v definicích maker (#define) pod sebe
+AlignConsecutiveMacros: Consecutive
+
+# Zarovná komentáře na konci řádků do jednoho sloupce
+AlignTrailingComments:
+    Kind: Always
+    OverEmptyLines: 5
+
+SpacesBeforeTrailingComments: 4
+
+AlignEscapedNewlines: Left
