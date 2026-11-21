@@ -5,23 +5,27 @@
 #include <string.h>
 #include "../include/scanner.h"
 
-#define INDENT_MAX 256              // max. hloubka vnoreni bloku (velikost zasobniku)
-#define ERR_LEX 1                   // lexikalni chyba
-#define ERR_SYNTAX 2                // syntakticka chyba (nesedici odsazeni) - overit na foru
-#define ERR_INTERNAL 99             // interni chyba (napr. pretekl zasobnik)
+#define INDENT_MAX 256              //max. hloubka vnoreni bloku (velikost zasobniku)
+#define ERR_LEX 1                   //lexikalni chyba
+#define ERR_SYNTAX 2                //syntakticka chyba (nesedici odsazeni)
+#define ERR_INTERNAL 99             //interni chyba (napr. pretekl zasobnik)
 
-static int indent_stack[INDENT_MAX] = {0};  // urovne odsazeni, dno je vzdy 0
-static int indent_top = 0;                  // index vrcholu zasobniku
+static int indent_stack[INDENT_MAX] = {0};  //urovne odsazeni, dno je vzdy 0
+static int indent_top = 0;                  //index vrcholu zasobniku
 
-static int pending_dedents = 0;             // kolik DEDENTu jeste ceka na vraceni
-static bool has_pending_token = false;      // je odlozeny token?
-static Token pending_token;                 // token odlozeny za INDENT/DEDENT
+static int pending_dedents = 0;             //kolik dedentu jeste ceka na vraceni
+static bool has_pending_token = false;      //je odlozeny token?
+static Token pending_token;                 //token odlozeny za INDENT/DEDENT
 
-static bool at_line_start = true;           // zacatek radku, zatim zadny token (true i pro 1. radek)
-static bool line_has_token = false;         // na aktualnim logickem radku uz byl token
-static int line_indent = 0;                 // pocet mezer na zacatku aktualniho radku
-static bool tab_seen = false;               // v odsazeni byl tabulator
-static int logical_indent = 0;              // odsazeni zacatku aktualniho logickeho radku
+static bool at_line_start = true;           //zacatek radku, zatim zadny token
+static bool line_has_token = false;         //na aktualnim logickem radku uz byl token
+static int line_indent = 0;                 //pocet mezer na zacatku aktualniho radku
+static bool tab_seen = false;               //v odsazeni byl tab
+static int logical_indent = 0;              //odsazeni zacatku aktualniho logickeho radku
+
+static int paren_depth = 0;                 //hloubka kulatych zavorek
+static bool cont_line_start = false;        //zacatek pokracovaciho radku uvnitr zavorek
+static int cont_indent = 0;                 //pocet mezer na zacatku pokracovaciho radku
 
 static int curr_line = 1;
 static int curr_col = 1;
@@ -100,6 +104,83 @@ void token_double_ready(Token* token, buffer* buff)
 Token get_next_token(buffer* buff)
 {
     Token token = {0};
+
+    if(pending_dedents > 0)                 //dalsi DEDENT z vice uzavrenych bloku
+    {
+        pending_dedents--;
+        token.type = TOK_DEDENT; token_coordinates(&token); return token;
+    }
+    if(has_pending_token)                   //token odlozeny za INDENT/DEDENT
+    {
+        has_pending_token = false;
+        return pending_token;
+    }
+
+    Token t = scan_token(buff);
+
+    if(t.type == TOK_EOL) return t;
+
+    if(t.type == TOK_EOF)
+    {
+        if(line_has_token)                  //posledni radek bez \n -> nejdriv EOL
+        {
+            line_has_token = false;
+            token.type = TOK_EOL; token_coordinates(&token); return token;
+        }
+        if(indent_top > 0)                  //uzavrit vsechny otevrene bloky
+        {
+            pending_dedents = indent_top - 1;
+            indent_top = 0;
+            pending_token = t; has_pending_token = true;
+            token.type = TOK_DEDENT; token_coordinates(&token); return token;
+        }
+        return t;
+    }
+
+    line_has_token = true;
+    if(cont_line_start)                     //prvni token pokracovaciho radku v zavorkach
+    {
+        cont_line_start = false;
+        if(tab_seen) exit(1);               //TODO: error (tabulator v odsazeni)
+        if(cont_indent <= logical_indent) exit(2);  //TODO: error (pokracovaci radek neni odsazen vic)
+        return t;
+    }
+    if(!at_line_start) return t;            //neni prvni token na radku
+
+    // prvni token na radku -> porovnat odsazeni s vrcholem zasobniku
+    at_line_start = false;
+    if(tab_seen) exit(1);                   //TODO: error (tabulator v odsazeni)
+    logical_indent = line_indent;
+
+    int top = indent_stack[indent_top];
+    if(line_indent > top)                   //vetsi odsazeni -> zacina blok
+    {
+        if(indent_top + 1 >= INDENT_MAX) exit(99);
+        indent_stack[++indent_top] = line_indent;
+        pending_token = t; has_pending_token = true;
+        token.type = TOK_INDENT; token_coordinates(&token); return token;
+    }
+    if(line_indent < top)                   //mensi odsazeni -> konci jeden nebo vic bloku
+    {
+        int closed = 0;
+        while(indent_top > 0 && indent_stack[indent_top] > line_indent)
+        {
+            indent_top--;
+            closed++;
+        }
+        if(indent_stack[indent_top] != line_indent) exit(2);   //TODO: error (odsazeni nesedi na zadnou uroven)
+
+        pending_dedents = closed - 1;
+        pending_token = t; has_pending_token = true;
+        token.type = TOK_DEDENT; token_coordinates(&token); return token;
+    }
+    return t;                               //stejne odsazeni
+}
+
+//stavovy automat
+Token scan_token(buffer* buff)
+{
+    Token token = {0};
     c = getchar();
     
     STATES state = Start;
@@ -110,18 +191,48 @@ Token get_next_token(buffer* buff)
         {
             case Start:
                 if(c == EOF) {token.type = TOK_EOF; token_coordinates(&token); return token;}
-                else if(c == '\n') {curr_col = 1; curr_line++; c = getchar();} //TODO: mozna pripad ('\n')
+
+                else if(c == '\n')
+                {
+                    curr_col = 1; curr_line++;
+                    if(paren_depth > 0)             //uvnitr zavorek je \n jen bily znak
+                    {
+                        cont_line_start = true; cont_indent = 0; tab_seen = false;
+                    }
+                    else
+                    {
+                        at_line_start = true; line_indent = 0; tab_seen = false;
+                        if(line_has_token)          //prazdne radky EOL nevraci
+                        {
+                            line_has_token = false;
+                            token.type = TOK_EOL; token_coordinates(&token); return token;
+                        }
+                    }
+                    c = getchar();
+                }
+
+                else if(c == ' ' || c == '\t')
+                {
+                    if(at_line_start || cont_line_start)
+                    {
+                        if(c == '\t') tab_seen = true;
+                        else if(at_line_start) line_indent++;
+                        else cont_indent++;
+                    }
+                    curr_col++; c = getchar();
+                }
+
                 else if(isspace(c)) {curr_col++; c = getchar();}
 
                 else if(c == '+') {token.type = TOK_PLUS; token_coordinates(&token); return token;}
                 else if(c == '-') {token.type = TOK_MINUS; token_coordinates(&token); return token;}
                 else if(c == '*') {token.type = TOK_MUL; token_coordinates(&token); return token;}
                 else if(c == '/') {state = SLASH;}
-                else if(c == '(') {token.type = TOK_LPAREN; token_coordinates(&token); return token;}
-                else if(c == ')') {token.type = TOK_RPAREN; token_coordinates(&token); return token;}
                 else if(c == ',') {token.type = TOK_COMMA; token_coordinates(&token); return token;}
                 else if(c == ':') {token.type = TOK_COLON; token_coordinates(&token); return token;}
                 else if(c == ';') {token.type = TOK_SEMICOLON; token_coordinates(&token); return token;}
+                else if(c == '(') {paren_depth++; token.type = TOK_LPAREN; token_coordinates(&token); return token;}
+                else if(c == ')') {if(paren_depth > 0) paren_depth--; token.type = TOK_RPAREN; token_coordinates(&token); return token;}
 
                 else if(c == '<') {state = LT;}
                 else if(c == '>') {state = GT;}
@@ -211,27 +322,46 @@ Token get_next_token(buffer* buff)
                 break;
             
             case BLOCK_COMMENT:
-                while((c = getchar()) != EOF)
+            {
+                int depth = 1;              // hloubka vnoreni komentaru
+                bool had_newline = false;   // v komentari byl \n
+
+                while(depth > 0)
                 {
+                    c = getchar();
+                    if(c == EOF) exit(1);   //TODO: error (neukonceny blokovy komentar)
+                    if(c == '\n') {curr_line++; curr_col = 1; had_newline = true; continue;}
                     curr_col++;
+
                     if(c == '*')
                     {
                         c = getchar();
-                        if(c == EOF) {exit(1);}     //TODO: chyba ze blokovy komentar by nemel koncit neuzavreny
-                        if(c == '/')
-                        {
-                            c = getchar();  //načtení nového znaku před návratem do počátečního stavu
-                            curr_col += 2;
-                            state = Start;
-                            break;
-                        }
-                        ungetc(c, stdin);
+                        if(c == '/') {depth--; curr_col++;}
+                        else ungetc(c, stdin);
                     }
+                    else if(c == '/')
+                    {
+                        c = getchar();
+                        if(c == '*') {depth++; curr_col++;}
+                        else ungetc(c, stdin);
+                    }
+                }
+                c = getchar();
+                state = Start;
 
-                    if(c == '\n') {curr_line++; curr_col = 1;}
-                }        
-                if(c == EOF) {exit(1);}     //TODO: chyba ze blokovy komentar by nemel koncit neuzavreny
+                // komentar s koncem radku se chova jako konec radku
+                if(had_newline && paren_depth == 0)
+                {
+                    at_line_start = true; line_indent = 0; tab_seen = false;
+                    if(line_has_token)
+                    {
+                        line_has_token = false;
+                        ungetc(c, stdin);
+                        token.type = TOK_EOL; token_coordinates(&token); return token;
+                    }
+                }
                 break;
+            }
 
             case EQUALS_S:
                 c = getchar(); curr_col++;
@@ -342,7 +472,7 @@ Token get_next_token(buffer* buff)
                 if(c == '0')
                 {
                     c = getchar();
-                    if(isdigit(c)) {exit(1);}    //TODO: error (nenulovy int nesmi zacinat 0)
+                    if(isdigit(c) || c == '_') {exit(1);}    //TODO: error (nenulovy int nesmi zacinat 0)
                     ungetc(c, stdin);
                 }    
 
@@ -357,6 +487,9 @@ Token get_next_token(buffer* buff)
                     }
                     curr_col++;
                 }
+
+                if(c == 'e' || c == 'E') {ungetc(c, stdin); state = DOUBLE; break;}
+
                 if(c == '.')      //mozny prechod na double
                 {
                     c = getchar();
@@ -454,13 +587,15 @@ Token get_next_token(buffer* buff)
 
                 break;
 
-            case ID:                //TODO: '_' samotne mozna neni platny identifikator
+            case ID:
                 do
                 {
                     buffer_add_char(buff, c);
                     curr_col++;
                 }while((isalnum(c = getchar()) || c == '_') && (!isspace(c)) && c != EOF);
                 ungetc(c, stdin);
+
+                if(strcmp(buff->data, "_") == 0) exit(1);   //TODO: error (samotne '_' neni platny identifikator)
                 
                 keyword_lookup(buff, &token);
                 buffer_reset(buff);
