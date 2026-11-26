@@ -189,7 +189,7 @@ char* str_to_str_literal(const char* str) {
  * @param sb Buffer pro výstupní IFJcode26 kód.
  * @param expr Ukazatel na uzel výrazu (Expr) v AST.
  */
-void push_expr(StringBuffer* sb, Expr* expr) {
+void push_expr(Expr* expr) {
     char* value = NULL;
     switch (expr->expr_type) {
     case EXPR_INT: {
@@ -218,7 +218,7 @@ void push_expr(StringBuffer* sb, Expr* expr) {
             char* zero = expr->data_type == TYPE_INT ? "PUSHS int@0\n" : "PUSHS float@0x0p+0\n";
             printf("%s", zero);
 
-            push_expr(sb, expr->data.unary.operand);
+            push_expr(expr->data.unary.operand);
 
             printf("SUBS\n");
             break;
@@ -231,8 +231,8 @@ void push_expr(StringBuffer* sb, Expr* expr) {
     }
     case EXPR_BINARY: {
         if (expr->data.binary.operator != OP_DIV && expr->data.binary.operator != OP_MUL) {
-            push_expr(sb, expr->data.binary.left);
-            push_expr(sb, expr->data.binary.right);
+            push_expr(expr->data.binary.left);
+            push_expr(expr->data.binary.right);
         }
 
         switch (expr->data.binary.operator) {
@@ -254,12 +254,12 @@ void push_expr(StringBuffer* sb, Expr* expr) {
             break;
         }
         case OP_DIV: {
-            push_expr(sb, expr->data.binary.left);
+            push_expr(expr->data.binary.left);
             if (expr->data.binary.left->data_type == TYPE_INT)
             {
                 printf("INT2FLOATS\n");
             }
-            push_expr(sb, expr->data.binary.right);
+            push_expr(expr->data.binary.right);
             if (expr->data.binary.right->data_type == TYPE_INT)
             {
                 printf("INT2FLOATS\n");
@@ -305,7 +305,7 @@ void push_expr(StringBuffer* sb, Expr* expr) {
         Expr** func_args = expr->data.func.args;
 
         if (strcmp("toStr", func_name) == 0) {
-            push_expr(sb, func_args[0]);
+            push_expr(func_args[0]);
             switch (func_args[0]->data_type) {
             case TYPE_INT: {
                 printf("INT2STRS\n");
@@ -322,7 +322,7 @@ void push_expr(StringBuffer* sb, Expr* expr) {
             return;
         }
         if (strcmp("toInt", func_name) == 0) {
-            push_expr(sb, func_args[0]);
+            push_expr(func_args[0]);
             switch (func_args[0]->data_type) {
             case TYPE_INT: {
                 printf("STRI2INTS\n");
@@ -339,7 +339,7 @@ void push_expr(StringBuffer* sb, Expr* expr) {
             return;
         }
         if (strcmp("toDouble", func_name) == 0) {
-            push_expr(sb, func_args[0]);
+            push_expr(func_args[0]);
             switch (func_args[0]->data_type) {
             case TYPE_INT: {
                 printf("INT2FLOATS\n");
@@ -352,13 +352,13 @@ void push_expr(StringBuffer* sb, Expr* expr) {
             return;
         }
         if (strcmp("chr", func_name) == 0) {
-            push_expr(sb, func_args[0]);
+            push_expr(func_args[0]);
             printf("INT2CHARS\n");
             return;
         }
 
         for (size_t i = 0; i < expr->data.func.argc; i++) {
-            push_expr(sb, expr->data.func.args[i]);
+            push_expr(expr->data.func.args[i]);
         }
         printf("CALL ");
         printf("%s", expr->data.func.name);
@@ -414,7 +414,7 @@ char* label_name_to_str(const char* func_name, unsigned int block_type_counter, 
  * @param while_counter Ukazatel na čítač while cyklů ve funkci.
  * @param if_counter Ukazatel na čítač if podmínek ve funkci.
  */
-void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
+void generate_stmt(ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
                    unsigned int* if_counter, bool is_last);
 
 /**
@@ -427,7 +427,7 @@ void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsig
  * @param if_counter Ukazatel na čítač if podmínek pro vnořené příkazy.
  */
 
-void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char* func_name,
+void generate_while(Expr* cond, ASTBlock* do_block, const char* func_name,
                     unsigned int* while_counter, unsigned int* if_counter) {
     char* while_start = label_name_to_str(func_name, *while_counter, "while", "start");
     char* while_end   = label_name_to_str(func_name, (*while_counter)++, "while", "end");
@@ -438,7 +438,7 @@ void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char
     printf("\n");
 
     // podminka
-    push_expr(sb, cond);
+    push_expr(cond);
     printf("PUSHS bool@false\n");
 
     // JUMPIFEQ while_end
@@ -452,7 +452,7 @@ void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char
     // telo
     for (size_t i = 0; i < do_block->count; i++) {
         ASTStmt* stmt = do_block->statements[i];
-        generate_stmt(sb, stmt, func_name, while_counter, if_counter, false);
+        generate_stmt(stmt, func_name, while_counter, if_counter, false);
     }
 
     // JUMP while_start
@@ -479,13 +479,13 @@ void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char
  * @param while_counter Ukazatel na čítač while cyklů pro vnořené příkazy.
  * @param if_counter Ukazatel na čítač if podmínek (inkrementuje se).
  */
-void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* else_block, const char* func_name,
+void generate_if(Expr* cond, ASTBlock* if_block, ASTBlock* else_block, const char* func_name,
                  unsigned int* while_counter, unsigned int* if_counter, bool is_last) {
     char* if_else_start = label_name_to_str(func_name, *if_counter, "if", "else_start");
     char* if_end        = label_name_to_str(func_name, (*if_counter)++, "if", "end");
 
     // podminka
-    push_expr(sb, cond);
+    push_expr(cond);
     printf("PUSHS bool@false\n");
 
     // JUMPIFEQ if_else_end
@@ -499,7 +499,7 @@ void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* els
     // telo if
     for (size_t i = 0; i < if_block->count; i++) {
         ASTStmt* stmt = if_block->statements[i];
-        generate_stmt(sb, stmt, func_name, while_counter, if_counter,is_last && i == if_block->count - 1);
+        generate_stmt(stmt, func_name, while_counter, if_counter,is_last && i == if_block->count - 1);
     }
 
     // JUMP if_end
@@ -515,7 +515,7 @@ void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* els
     // telo else
     for (size_t i = 0; i < else_block->count; i++) {
         ASTStmt* stmt = else_block->statements[i];
-        generate_stmt(sb, stmt, func_name, while_counter, if_counter,is_last && i == if_block->count - 1);
+        generate_stmt(stmt, func_name, while_counter, if_counter,is_last && i == if_block->count - 1);
     }
 
     // LABEL if_end
@@ -534,8 +534,8 @@ void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* els
  * @param expr Výraz, jehož hodnota se má přiřadit.
  * @param frame Identifikátor rámce/scope cílové proměnné.
  */
-void generate_assign(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
-    push_expr(sb, expr);
+void generate_assign(char* name, Expr* expr, unsigned frame) {
+    push_expr(expr);
     char* var = var_to_str(name, frame);
     printf("POPS ");
     printf("%s", var);
@@ -548,7 +548,7 @@ void generate_assign(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
  * @param sb Buffer pro výstupní kód.
  * @param block Block kódu.
  */
-void generate_decl(StringBuffer* sb, ASTBlock* block) {
+void generate_decl(ASTBlock* block) {
     for (size_t i = 0; i < block->count; i++)
     {
         ASTStmt* stmt = block->statements[i];
@@ -561,12 +561,12 @@ void generate_decl(StringBuffer* sb, ASTBlock* block) {
         }
         else if (stmt->type == STMT_IF)
         {
-            generate_decl(sb, stmt->data.if_stmt.then_block);
-            generate_decl(sb, stmt->data.if_stmt.else_block);
+            generate_decl(stmt->data.if_stmt.then_block);
+            generate_decl(stmt->data.if_stmt.else_block);
         }
         else if (stmt->type == STMT_WHILE)
         {
-            generate_decl(sb, stmt->data.while_stmt.do_block);
+            generate_decl(stmt->data.while_stmt.do_block);
         }
         
     }
@@ -578,8 +578,8 @@ void generate_decl(StringBuffer* sb, ASTBlock* block) {
  * @param sb Buffer pro výstupní kód.
  * @param expr Návratový výraz funkce.
  */
-void generate_return(StringBuffer* sb, Expr* expr) {
-    push_expr(sb, expr);
+void generate_return(Expr* expr) {
+    push_expr(expr);
     printf("POPFRAME\n");
     printf("RETURN\n");
 }
@@ -594,33 +594,33 @@ void generate_return(StringBuffer* sb, Expr* expr) {
  * @param if_counter Ukazatel na počítadlo podmínek if v aktuální funkci.
  * @param is_last Přiznak zda je Stmt poslední v bloku před return
  */
-void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
+void generate_stmt(ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
                    unsigned int* if_counter, bool is_last) {
     switch (stmt->type) {
     case STMT_DECL: {
-        generate_assign(sb, stmt->data.decl.name, stmt->data.decl.value, stmt->data.decl.scope_id);
+        generate_assign(stmt->data.decl.name, stmt->data.decl.value, stmt->data.decl.scope_id);
         break;
     }
     case STMT_ASSIGN: {
-        generate_assign(sb, stmt->data.assign.name, stmt->data.assign.value, stmt->data.assign.scope_id);
+        generate_assign(stmt->data.assign.name, stmt->data.assign.value, stmt->data.assign.scope_id);
         break;
     }
     case STMT_IF: {
-        generate_if(sb, stmt->data.if_stmt.cond, stmt->data.if_stmt.then_block, stmt->data.if_stmt.else_block,
+        generate_if(stmt->data.if_stmt.cond, stmt->data.if_stmt.then_block, stmt->data.if_stmt.else_block,
                     func_name, while_counter, if_counter, is_last);
         break;
     }
     case STMT_WHILE: {
-        generate_while(sb, stmt->data.while_stmt.cond, stmt->data.while_stmt.do_block, func_name, while_counter,
+        generate_while(stmt->data.while_stmt.cond, stmt->data.while_stmt.do_block, func_name, while_counter,
                        if_counter);
         break;
     }
     case STMT_RETURN: {
-        generate_return(sb, stmt->data.return_value);
+        generate_return(stmt->data.return_value);
         break;
     }
     case STMT_EXPR: {
-        push_expr(sb, stmt->data.expr);
+        push_expr(stmt->data.expr);
         //printf("CLEARS\n");
         if(is_last) {
             printf("POPFRAME\n");
@@ -638,7 +638,7 @@ void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsig
  * @param sb Buffer pro výstupní kód.
  * @param func Ukazatel na definici funkce (ASTFunc) v AST.
  */
-void generate_func(StringBuffer* sb, ASTFunc* func) {
+void generate_func(ASTFunc* func) {
     unsigned int while_counter = 0;
     unsigned int if_counter    = 0;
 
@@ -664,13 +664,13 @@ void generate_func(StringBuffer* sb, ASTFunc* func) {
         free(var);
     }
 
-    generate_decl(sb, func->func_body);
+    generate_decl(func->func_body);
 
     // telo
     ASTStmt* return_stmt = NULL;
     for (size_t i = 0; i < func->func_body->count; i++) {
         ASTStmt* stmt = func->func_body->statements[i];
-        generate_stmt(sb, stmt, func->name, &while_counter, &if_counter, !func->is_main && i == func->func_body->count - 1);
+        generate_stmt(stmt, func->name, &while_counter, &if_counter, !func->is_main && i == func->func_body->count - 1);
         if (stmt->type == STMT_RETURN) {
             return_stmt = stmt;
             break;
@@ -692,7 +692,7 @@ void generate_func(StringBuffer* sb, ASTFunc* func) {
         }
         
     } else {
-        generate_return(sb, return_stmt->data.return_value);
+        generate_return(return_stmt->data.return_value);
     }
 }
 
@@ -701,12 +701,7 @@ void generate_func(StringBuffer* sb, ASTFunc* func) {
  * @param prog Ukazatel na kořenový uzel programu.
  * @return Novoalokovaný řetězec se zdrojovým kódem IFJcode26 nebo NULL při chybě.
  */
-char* generate_code(ASTProgram* prog) {
-    StringBuffer* sb = sb_create(1024);
-    if (!sb) {
-        exit(99);
-    }
-
+void generate_code(ASTProgram* prog) {
     printf(".IFJcode26\n");
     printf("JUMP main\n");
     static const char* builtin_functions = "LABEL print\n"
@@ -827,8 +822,6 @@ char* generate_code(ASTProgram* prog) {
 
     for (size_t i = 0; i < prog->count; i++) {
         ASTFunc* func = prog->funcs[i];
-        generate_func(sb, func);
+        generate_func(func);
     }
-
-    return sb_to_string_and_free(sb);
 }
