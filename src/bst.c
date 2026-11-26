@@ -8,7 +8,7 @@
  *
  */
 
-#include "../include/bst.h"
+#include "bst.h"
 #include "bst_internal.h"
 #include <assert.h>
 #include <stdbool.h>

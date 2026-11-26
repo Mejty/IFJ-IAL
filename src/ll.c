@@ -1,6 +1,6 @@
-#include "../include/ll.h"
-#include "../include/psa.h"
-#include "../include/token.h"
+#include "ll.h"
+#include "psa.h"
+#include "token.h"
 #include "ll_internal.h"
 #include <stdio.h>
 #include <stdlib.h>

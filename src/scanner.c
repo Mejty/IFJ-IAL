@@ -3,7 +3,7 @@
 #include <ctype.h>
 #include <stdbool.h>
 #include <string.h>
-#include "../include/scanner.h"
+#include "scanner.h"
 
 #define INDENT_MAX 256              //max. hloubka vnoreni bloku (velikost zasobniku)
 #define ERR_LEX 1                   //lexikalni chyba
@@ -65,7 +65,7 @@ static const Keyword Keywords[] =
     {"while", TOK_KW_WHILE}
 };
 
-void keyword_lookup(buffer* buff, Token* token)
+void keyword_lookup(Buffer* buff, Token* token)
 {
     int keywords_len = sizeof(Keywords) / sizeof(Keyword);  //kdyby se přidávaly klíčová slova z rozšíření
     bool found = false;
@@ -93,7 +93,7 @@ void token_coordinates(Token* token)
     token->col_num = curr_col;
 }
 
-void token_double_ready(Token* token, buffer* buff)
+void token_double_ready(Token* token, Buffer* buff)
 {
     token->value.double_value = strtod(buff->data, NULL);
     buffer_reset(buff);
@@ -101,7 +101,7 @@ void token_double_ready(Token* token, buffer* buff)
     token_coordinates(token);
 }
 
-Token get_next_token(buffer* buff)
+Token get_next_token(Buffer* buff)
 {
     Token token = {0};
 
@@ -178,7 +178,7 @@ Token get_next_token(buffer* buff)
 }
 
 //stavovy automat
-Token scan_token(buffer* buff)
+Token scan_token(Buffer* buff)
 {
     Token token = {0};
     c = getchar();

@@ -1,5 +1,5 @@
-#include "../include/ast.h"
-#include "../include/symbol_data.h"
+#include "ast.h"
+#include "symbol_data.h"
 #include <stdlib.h>
 #include <string.h>
 

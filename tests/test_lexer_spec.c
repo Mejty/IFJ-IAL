@@ -35,8 +35,8 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
-#include "../include/scanner.h"
-#include "../include/buffer.h"
+#include "scanner.h"
+#include "buffer.h"
 
 #define TMP_FILE "test_lexer_spec_input.tmp"
 #define TEST_TIMEOUT_SEC 2

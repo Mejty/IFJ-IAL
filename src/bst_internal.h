@@ -6,7 +6,7 @@
     @Author Matyas Polednak
 */
 
-#include "../include/bst.h"
+#include "bst.h"
 
 typedef struct TreeNode TreeNode;
 

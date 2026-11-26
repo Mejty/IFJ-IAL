@@ -3,9 +3,9 @@
     promt: udelej mi unit testy na funkce kod generatoru s pouzitim Criterionu
 */
 
-#include "../include/ast.h"
-#include "../include/code_generator.h"
-#include "../include/symbol_data.h"
+#include "ast.h"
+#include "code_generator.h"
+#include "symbol_data.h"
 #include <criterion/criterion.h>
 #include <stdlib.h>
 #include <string.h>

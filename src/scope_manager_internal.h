@@ -1,7 +1,7 @@
 #ifndef SCOPE_MANAGER_INTERNAL_H
 #define SCOPE_MANAGER_INTERNAL_H
 
-#include "../include/symtable.h"
+#include "symtable.h"
 
 typedef struct Scope Scope;
 

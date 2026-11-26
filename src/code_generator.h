@@ -19,8 +19,6 @@ typedef struct {
     size_t size;
 } StringBuffer;
 
-char* generate_code(ASTProgram* prog);
-
 StringBuffer* sb_create(size_t initial_capacity);
 char*         sb_to_string_and_free(StringBuffer* sb);
 void          sb_add_string(StringBuffer* sb, const char* line);
@@ -29,22 +27,22 @@ char* var_to_str(const char* name, unsigned frame);
 char* int_to_str(const char* format, long long value);
 char* double_to_str(const char* format, double value);
 char* str_to_str_literal(const char* str);
-void  push_expr(StringBuffer* sb, Expr* expr);
+void  push_expr(Expr* expr);
 
 char* label_name_to_str(const char* func_name, unsigned int block_type_counter, const char* block_type,
                         char* block_part);
 
-void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
-                   unsigned int* if_counter);
-void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char* func_name,
+void generate_stmt(ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
+                   unsigned int* if_counter, bool is_last);
+void generate_while(Expr* cond, ASTBlock* do_block, const char* func_name,
                     unsigned int* while_counter, unsigned int* if_counter);
-void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* else_block, const char* func_name,
-                 unsigned int* while_counter, unsigned int* if_counter);
-void generate_assign(StringBuffer* sb, char* name, Expr* expr, unsigned frame);
-void generate_decl(StringBuffer* sb, char* name, Expr* expr, unsigned frame);
-void generate_return(StringBuffer* sb, Expr* expr);
+void generate_if(Expr* cond, ASTBlock* if_block, ASTBlock* else_block, const char* func_name,
+                 unsigned int* while_counter, unsigned int* if_counter, bool is_last);
+void generate_assign(char* name, Expr* expr, unsigned frame);
+void generate_decl(ASTBlock* block);
+void generate_return(Expr* expr);
 
-void  generate_func(StringBuffer* sb, ASTFunc* func);
-char* generate_code(ASTProgram* prog);
+void  generate_func(ASTFunc* func);
+void generate_code(ASTProgram* prog);
 
 #endif
