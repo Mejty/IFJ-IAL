@@ -7,6 +7,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 
 typedef struct {
     ScopeManager mgr;
@@ -51,7 +52,8 @@ static bool fill_symtable_with_user_funcs(ASTFunc* function, Symtable* glob_symt
     }
 
     // redefinice funkce v tabulce
-    if (symtable_insert_func(glob_symtable, function->name, func_attr) != 0) {
+    if (symtable_insert_func(glob_symtable, function->name, func_attr) == 0) {
+        printf("a");
         exit(4);                                                      // TODO: return_error
     }
 
@@ -456,15 +458,16 @@ static bool analyze_func(ASTFunc* func, SemContext* sem_context) {
     scope_exit(&sem_context->mgr);
     return true;
 }
-
 bool semantics_analyze(ASTProgram* program) {    // NOLINT
     if (!program) {
+        printf("a");
         exit(99);
     }
 
     SemContext sem_context = {0};
 
     if (!scope_manager_init(&sem_context.mgr)) {
+        printf("b");
         exit(99);
     }
 
@@ -495,6 +498,7 @@ bool semantics_analyze(ASTProgram* program) {    // NOLINT
     }
 
     if (main_count == 0) {
+        printf("c");
         exit(3);
     }
 

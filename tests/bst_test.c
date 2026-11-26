@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../include/bst.h"
+#include "bst.h"
 #include "../src/bst_internal.h"
 
 #define ARR_LEN(arr) (sizeof((arr)) / sizeof((arr)[0]))

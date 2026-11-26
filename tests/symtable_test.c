@@ -12,8 +12,8 @@
     Test cases jsem navrhl a probral s Google gemini 3 flash extended medium effort
 */
 
-#include "../include/symbol_data.h"
-#include "../include/symtable.h"
+#include "symbol_data.h"
+#include "symtable.h"
 #include "../src/symtable_internal.h"
 #include <criterion/criterion.h>
 

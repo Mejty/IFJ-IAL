@@ -28,7 +28,7 @@ bool builtins_fill_symtable(Symtable* glob_symtable) {
                            .return_type = spec->ret_type,
                            .is_builtin  = true};
 
-        if (symtable_insert_func(glob_symtable, spec->name, attr) != 0) {
+        if (symtable_insert_func(glob_symtable, spec->name, attr) == 0) {
             return false;
         }
     }

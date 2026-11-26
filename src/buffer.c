@@ -1,9 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../include/buffer.h"
+#include "buffer.h"
 
-void buffer_init(buffer* buff)
+void buffer_init(Buffer* buff)
 {
     buff->data = malloc(16);
     if(buff->data == NULL) {exit(99);}               //TODO: error(99)
@@ -12,7 +12,7 @@ void buffer_init(buffer* buff)
     buff->cap = 16;
 }
 
-void buffer_add_char(buffer* buff, char c)
+void buffer_add_char(Buffer* buff, char c)
 {
     if(buff->len+1 >= buff->cap)
     {
@@ -27,14 +27,14 @@ void buffer_add_char(buffer* buff, char c)
     buff->len++;
 }
 
-void buffer_reset(buffer* buff)
+void buffer_reset(Buffer* buff)
 {
     buff->len = 0;
     buff->data[0] = '\0';
 }
 
 //zkopiruje
-char* buffer_copy(buffer* buff)
+char* buffer_copy(Buffer* buff)
 {
     char* dest = malloc(buff->len+1);
     if(dest == NULL) {exit(99);}                  //TODO: error(99)
@@ -43,7 +43,7 @@ char* buffer_copy(buffer* buff)
 }
 
 //uvolni pamet bufferu
-void buffer_free(buffer* buff)
+void buffer_free(Buffer* buff)
 {
     free(buff->data);
     buff->data = NULL;

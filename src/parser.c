@@ -1,4 +1,4 @@
-#include "../include/parser.h"
+#include "parser.h"
 #include <stdlib.h>
 
 void parser_init(Parser* p, Buffer* buff) {

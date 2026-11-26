@@ -1,7 +1,7 @@
-#include "../include/psa.h"
-#include "../include/ast.h"
-#include "../include/stack.h"
-#include "../include/token.h"
+#include "psa.h"
+#include "ast.h"
+#include "stack.h"
+#include "token.h"
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
