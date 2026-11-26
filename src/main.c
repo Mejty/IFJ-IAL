@@ -1,7 +1,8 @@
-#include "../include/buffer.h"
-#include "../include/code_generator.h"
-#include "../include/ll.h"
-#include "../include/semantics.h"
+#include "buffer.h"
+#include "code_generator.h"
+#include "ll.h"
+#include "semantics.h"
+#include "symtable.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -19,8 +20,8 @@ int main(int argc, char** argv) {
     Symtable* table = symtable_init();
 
     ASTProgram* prog = parse_program(&parser);
-
-    bool ok = semantics_analyze(prog, table);
+    
+    bool ok = semantics_analyze(prog);
     if (!ok) {
         prog_free(prog);
         symtable_free(table);
@@ -28,11 +29,8 @@ int main(int argc, char** argv) {
         buffer_free(&buffer);
         return 99;
     }
-
-    char* code = generate_code(prog);
-    printf("%s", code);
-
-    free(code);
+    
+    generate_code(prog);
     prog_free(prog);
     symtable_free(table);
     parser_free(&parser);

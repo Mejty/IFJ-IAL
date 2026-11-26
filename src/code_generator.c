@@ -14,7 +14,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define FUNC_FRAME 1
 
 /**
  * @brief Vytvoří a inicializuje dynamický textový buffer pro generovaný kód.
@@ -73,7 +72,7 @@ void sb_add_string(StringBuffer* sb, const char* line) {
         sb->code = new_code;
     }
 
-    strlcat(sb->code, line, sb->size);
+    strncat(sb->code, line, sb->size);
     sb->length += line_length;
 }
 
@@ -87,13 +86,12 @@ char* var_to_str(const char* name, unsigned frame) {
     const char* frame_str = frame == 0 ? "GF@" : "LF@";
 
     int len = snprintf(NULL, 0, "%d", frame);
-
-    char* var = malloc(3 + len + strlen(name) + 1);
+    char* var = malloc(3 + len + 1 + strlen(name) + 1);
     if (!var) {
         exit(99);
     }
 
-    int a = snprintf(var, 3 + len + strlen(name) + 1, "%s%s$%d", frame_str, name, frame);
+    int a = snprintf(var, 3 + len + 1 + strlen(name) + 1, "%s%s$%d", frame_str, name, frame);
     if (a < 0) {
         free(var);
         exit(99);
@@ -165,7 +163,9 @@ char* str_to_str_literal(const char* str) {
         c = str[i++];
         if (c <= 32) {
             int ascii_value = (int)c;
-            sb_add_string(sb, int_to_str("\\%03d", ascii_value));
+            char* num = int_to_str("\\%03d", ascii_value);
+            sb_add_string(sb, num);
+            free(num);
         } else if (c == 92) {
             sb_add_string(sb, "\\092");
         } else if (c == 35) {
@@ -205,7 +205,7 @@ void push_expr(StringBuffer* sb, Expr* expr) {
         break;
     }
     case EXPR_UNIT: {
-        sb_add_string(sb, "PUSHS nil@nil\n");
+        printf("PUSHS nil@nil\n");
         return;
     }
     case EXPR_ID: {
@@ -216,11 +216,11 @@ void push_expr(StringBuffer* sb, Expr* expr) {
         switch (expr->data.unary.operator) {
         case OP_NEG: {
             char* zero = expr->data_type == TYPE_INT ? "PUSHS int@0\n" : "PUSHS float@0x0p+0\n";
-            sb_add_string(sb, zero);
+            printf("%s", zero);
 
             push_expr(sb, expr->data.unary.operand);
 
-            sb_add_string(sb, "SUBS\n");
+            printf("SUBS\n");
             break;
         }
         default: {
@@ -230,51 +230,68 @@ void push_expr(StringBuffer* sb, Expr* expr) {
         return;
     }
     case EXPR_BINARY: {
-        push_expr(sb, expr->data.binary.left);
-        push_expr(sb, expr->data.binary.right);
+        if (expr->data.binary.operator != OP_DIV && expr->data.binary.operator != OP_MUL) {
+            push_expr(sb, expr->data.binary.left);
+            push_expr(sb, expr->data.binary.right);
+        }
 
         switch (expr->data.binary.operator) {
         case OP_PLUS: {
-            sb_add_string(sb, "ADDS\n");
+            if (expr->data.binary.left->data_type == TYPE_STR)
+            {
+                printf("CALL concat\n");
+            }else {
+                printf("ADDS\n");
+            }
             break;
         }
         case OP_MINUS: {
-            sb_add_string(sb, "SUBS\n");
+            printf("SUBS\n");
             break;
         }
         case OP_MUL: {
-            sb_add_string(sb, "MULS\n");
+            printf("MULS\n");
             break;
         }
         case OP_DIV: {
-            sb_add_string(sb, "DIVS\n");
+            push_expr(sb, expr->data.binary.left);
+            if (expr->data.binary.left->data_type == TYPE_INT)
+            {
+                printf("INT2FLOATS\n");
+            }
+            push_expr(sb, expr->data.binary.right);
+            if (expr->data.binary.right->data_type == TYPE_INT)
+            {
+                printf("INT2FLOATS\n");
+            }
+            printf("DIVS\n");
             break;
         }
         case OP_LT: {
-            sb_add_string(sb, "LTS\n");
+            printf("LTS\n");
             break;
         }
         case OP_GT: {
-            sb_add_string(sb, "GTS\n");
+            printf("GTS\n");
             break;
         }
         case OP_EQ: {
-            sb_add_string(sb, "EQS\n");
+            printf("EQS\n");
             break;
         }
         case OP_NEQ: {
-            sb_add_string(sb, "EQS\n");
-            sb_add_string(sb, "NOTS\n");
+            printf("EQS\n");
+            printf("NOTS\n");
             break;
         }
         case OP_LE: {
-            sb_add_string(sb, "GTS\n");
-            sb_add_string(sb, "NOTS\n");
+            printf("GTS\n");
+            printf("NOTS\n");
             break;
         }
         case OP_GE: {
-            sb_add_string(sb, "LTS\n");
-            sb_add_string(sb, "NOTS\n");
+            printf("LTS\n");
+            printf("NOTS\n");
             break;
         }
         default: {
@@ -291,11 +308,11 @@ void push_expr(StringBuffer* sb, Expr* expr) {
             push_expr(sb, func_args[0]);
             switch (func_args[0]->data_type) {
             case TYPE_INT: {
-                sb_add_string(sb, "INT2STRS");
+                printf("INT2STRS\n");
                 break;
             }
             case TYPE_DOUBLE: {
-                sb_add_string(sb, "FLOAT2STRS");
+                printf("FLOAT2STRS\n");
                 break;
             }
             default: {
@@ -308,11 +325,11 @@ void push_expr(StringBuffer* sb, Expr* expr) {
             push_expr(sb, func_args[0]);
             switch (func_args[0]->data_type) {
             case TYPE_INT: {
-                sb_add_string(sb, "STRI2INTS");
+                printf("STRI2INTS\n");
                 break;
             }
             case TYPE_DOUBLE: {
-                sb_add_string(sb, "FLOAT2INTS");
+                printf("FLOAT2INTS\n");
                 break;
             }
             default: {
@@ -325,7 +342,7 @@ void push_expr(StringBuffer* sb, Expr* expr) {
             push_expr(sb, func_args[0]);
             switch (func_args[0]->data_type) {
             case TYPE_INT: {
-                sb_add_string(sb, "INT2FLOATS");
+                printf("INT2FLOATS\n");
                 break;
             }
             default: {
@@ -336,16 +353,16 @@ void push_expr(StringBuffer* sb, Expr* expr) {
         }
         if (strcmp("chr", func_name) == 0) {
             push_expr(sb, func_args[0]);
-            sb_add_string(sb, "INT2CHARS\n");
+            printf("INT2CHARS\n");
             return;
         }
 
         for (size_t i = 0; i < expr->data.func.argc; i++) {
             push_expr(sb, expr->data.func.args[i]);
         }
-        sb_add_string(sb, "CALL ");
-        sb_add_string(sb, expr->data.func.name);
-        sb_add_string(sb, "\n");
+        printf("CALL ");
+        printf("%s", expr->data.func.name);
+        printf("\n");
         return;
     }
     default:
@@ -355,9 +372,9 @@ void push_expr(StringBuffer* sb, Expr* expr) {
     if (!value) {
         return;
     }
-    sb_add_string(sb, "PUSHS ");
-    sb_add_string(sb, value);
-    sb_add_string(sb, "\n");
+    printf("PUSHS ");
+    printf("%s", value);
+    printf("\n");
     free(value);
 }
 
@@ -398,7 +415,7 @@ char* label_name_to_str(const char* func_name, unsigned int block_type_counter, 
  * @param if_counter Ukazatel na čítač if podmínek ve funkci.
  */
 void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
-                   unsigned int* if_counter);
+                   unsigned int* if_counter, bool is_last);
 
 /**
  * @brief Vygeneruje kód pro cyklus while včetně návěští, podmínky a skoků.
@@ -416,37 +433,37 @@ void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char
     char* while_end   = label_name_to_str(func_name, (*while_counter)++, "while", "end");
 
     // LABEL while_start
-    sb_add_string(sb, "LABEL ");
-    sb_add_string(sb, while_start);
-    sb_add_string(sb, "\n");
+    printf("LABEL ");
+    printf("%s", while_start);
+    printf("\n");
 
     // podminka
     push_expr(sb, cond);
-    sb_add_string(sb, "PUSHS bool@false\n");
+    printf("PUSHS bool@false\n");
 
     // JUMPIFEQ while_end
-    sb_add_string(sb, "JUMPIFEQ ");
-    sb_add_string(sb, while_end);
-    sb_add_string(sb, "\n");
+    printf("JUMPIFEQS ");
+    printf("%s", while_end);
+    printf("\n");
 
     // CLEARS
-    sb_add_string(sb, "CLEARS\n");
+    //printf("CLEARS\n");
 
     // telo
     for (size_t i = 0; i < do_block->count; i++) {
         ASTStmt* stmt = do_block->statements[i];
-        generate_stmt(sb, stmt, func_name, while_counter, if_counter);
+        generate_stmt(sb, stmt, func_name, while_counter, if_counter, false);
     }
 
     // JUMP while_start
-    sb_add_string(sb, "JUMP ");
-    sb_add_string(sb, while_start);
-    sb_add_string(sb, "\n");
+    printf("JUMP ");
+    printf("%s", while_start);
+    printf("\n");
 
     // LABEL while_end
-    sb_add_string(sb, "LABEL ");
-    sb_add_string(sb, while_end);
-    sb_add_string(sb, "\n");
+    printf("LABEL ");
+    printf("%s", while_end);
+    printf("\n");
 
     free(while_start);
     free(while_end);
@@ -463,53 +480,48 @@ void generate_while(StringBuffer* sb, Expr* cond, ASTBlock* do_block, const char
  * @param if_counter Ukazatel na čítač if podmínek (inkrementuje se).
  */
 void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* else_block, const char* func_name,
-                 unsigned int* while_counter, unsigned int* if_counter) {
+                 unsigned int* while_counter, unsigned int* if_counter, bool is_last) {
     char* if_else_start = label_name_to_str(func_name, *if_counter, "if", "else_start");
     char* if_end        = label_name_to_str(func_name, (*if_counter)++, "if", "end");
 
     // podminka
     push_expr(sb, cond);
-    sb_add_string(sb, "PUSHS bool@false\n");
+    printf("PUSHS bool@false\n");
 
     // JUMPIFEQ if_else_end
-    sb_add_string(sb, "JUMPIFEQ ");
-    sb_add_string(sb, if_else_start);
-    sb_add_string(sb, "\n");
+    printf("JUMPIFEQS ");
+    printf("%s", if_else_start);
+    printf("\n");
 
     // CLEARS
-    sb_add_string(sb, "CLEARS\n");
+    //printf("CLEARS\n");
 
     // telo if
     for (size_t i = 0; i < if_block->count; i++) {
         ASTStmt* stmt = if_block->statements[i];
-        generate_stmt(sb, stmt, func_name, while_counter, if_counter);
+        generate_stmt(sb, stmt, func_name, while_counter, if_counter,is_last && i == if_block->count - 1);
     }
 
     // JUMP if_end
-    sb_add_string(sb, "JUMP ");
-    sb_add_string(sb, if_end);
-    sb_add_string(sb, "\n");
+    printf("JUMP ");
+    printf("%s", if_end);
+    printf("\n");
 
     // LABEL if_else_start
-    sb_add_string(sb, "LABEL ");
-    sb_add_string(sb, if_else_start);
-    sb_add_string(sb, "\n");
+    printf("LABEL ");
+    printf("%s", if_else_start);
+    printf("\n");
 
     // telo else
     for (size_t i = 0; i < else_block->count; i++) {
         ASTStmt* stmt = else_block->statements[i];
-        generate_stmt(sb, stmt, func_name, while_counter, if_counter);
+        generate_stmt(sb, stmt, func_name, while_counter, if_counter,is_last && i == if_block->count - 1);
     }
 
-    // JUMP if_end
-    sb_add_string(sb, "JUMP ");
-    sb_add_string(sb, if_end);
-    sb_add_string(sb, "\n");
-
     // LABEL if_end
-    sb_add_string(sb, "LABEL ");
-    sb_add_string(sb, if_end);
-    sb_add_string(sb, "\n");
+    printf("LABEL ");
+    printf("%s", if_end);
+    printf("\n");
 
     free(if_else_start);
     free(if_end);
@@ -525,26 +537,40 @@ void generate_if(StringBuffer* sb, Expr* cond, ASTBlock* if_block, ASTBlock* els
 void generate_assign(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
     push_expr(sb, expr);
     char* var = var_to_str(name, frame);
-    sb_add_string(sb, "POPS ");
-    sb_add_string(sb, var);
-    sb_add_string(sb, "\n");
+    printf("POPS ");
+    printf("%s", var);
+    printf("\n");
     free(var);
 }
 
 /**
- * @brief Vygeneruje deklaraci proměnné (DEFVAR) a její inicializační přiřazení.
+ * @brief Rekurzivně vygeneruje deklaraci proměnné (DEFVAR).
  * @param sb Buffer pro výstupní kód.
- * @param name Název deklarované proměnné.
- * @param expr Počáteční výraz proměnné.
- * @param frame Identifikátor rámce/scope proměnné.
+ * @param block Block kódu.
  */
-void generate_decl(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
-    char* var = var_to_str(name, frame);
-    sb_add_string(sb, "DEFVAR ");
-    sb_add_string(sb, var);
-    sb_add_string(sb, "\n");
-    free(var);
-    generate_assign(sb, name, expr, frame);
+void generate_decl(StringBuffer* sb, ASTBlock* block) {
+    for (size_t i = 0; i < block->count; i++)
+    {
+        ASTStmt* stmt = block->statements[i];
+        if (stmt->type == STMT_DECL) {
+            char* var = var_to_str(stmt->data.decl.name, stmt->data.decl.scope_id);
+            printf("DEFVAR ");
+            printf("%s", var);
+            printf("\n");
+            free(var);
+        }
+        else if (stmt->type == STMT_IF)
+        {
+            generate_decl(sb, stmt->data.if_stmt.then_block);
+            generate_decl(sb, stmt->data.if_stmt.else_block);
+        }
+        else if (stmt->type == STMT_WHILE)
+        {
+            generate_decl(sb, stmt->data.while_stmt.do_block);
+        }
+        
+    }
+    
 }
 
 /**
@@ -554,7 +580,8 @@ void generate_decl(StringBuffer* sb, char* name, Expr* expr, unsigned frame) {
  */
 void generate_return(StringBuffer* sb, Expr* expr) {
     push_expr(sb, expr);
-    sb_add_string(sb, "RETURN\n");
+    printf("POPFRAME\n");
+    printf("RETURN\n");
 }
 
 /**
@@ -565,12 +592,13 @@ void generate_return(StringBuffer* sb, Expr* expr) {
  * @param func_name Název aktuálně generované funkce (slouží pro tvorbu unikátních návěští).
  * @param while_counter Ukazatel na počítadlo cyklů while v aktuální funkci.
  * @param if_counter Ukazatel na počítadlo podmínek if v aktuální funkci.
+ * @param is_last Přiznak zda je Stmt poslední v bloku před return
  */
 void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsigned int* while_counter,
-                   unsigned int* if_counter) {
+                   unsigned int* if_counter, bool is_last) {
     switch (stmt->type) {
     case STMT_DECL: {
-        generate_decl(sb, stmt->data.decl.name, stmt->data.decl.value, stmt->data.decl.scope_id);
+        generate_assign(sb, stmt->data.decl.name, stmt->data.decl.value, stmt->data.decl.scope_id);
         break;
     }
     case STMT_ASSIGN: {
@@ -579,7 +607,7 @@ void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsig
     }
     case STMT_IF: {
         generate_if(sb, stmt->data.if_stmt.cond, stmt->data.if_stmt.then_block, stmt->data.if_stmt.else_block,
-                    func_name, while_counter, if_counter);
+                    func_name, while_counter, if_counter, is_last);
         break;
     }
     case STMT_WHILE: {
@@ -593,7 +621,11 @@ void generate_stmt(StringBuffer* sb, ASTStmt* stmt, const char* func_name, unsig
     }
     case STMT_EXPR: {
         push_expr(sb, stmt->data.expr);
-        sb_add_string(sb, "CLEARS\n");
+        //printf("CLEARS\n");
+        if(is_last) {
+            printf("POPFRAME\n");
+            printf("RETURN\n");                
+        }
         break;
     }
     default:
@@ -611,31 +643,34 @@ void generate_func(StringBuffer* sb, ASTFunc* func) {
     unsigned int if_counter    = 0;
 
     // LABEL func_name
-    sb_add_string(sb, "LABEL ");
-    sb_add_string(sb, func->name);
-    sb_add_string(sb, "\n");
+    printf("LABEL ");
+    char* name = func->is_main ? "main" : func->name;
+    printf("%s", name);
+    printf("\n");
 
-    sb_add_string(sb, "CREATEFRAME\n");
-    sb_add_string(sb, "PUSHFRAME\n");
+    printf("CREATEFRAME\n");
+    printf("PUSHFRAME\n");
 
     // DEFVAR x
     // POPS x
     for (size_t i = 0; i < func->param_count; i++) {
-        char* var = var_to_str(func->params[i].param_name, 0u);
-        sb_add_string(sb, "DEFVAR ");
-        sb_add_string(sb, var);
-        sb_add_string(sb, "\n");
-        sb_add_string(sb, "POPS ");
-        sb_add_string(sb, var);
-        sb_add_string(sb, "\n");
+        char* var = var_to_str(func->params[i].param_name, 1);
+        printf("DEFVAR ");
+        printf("%s", var);
+        printf("\n");
+        printf("POPS ");
+        printf("%s", var);
+        printf("\n");
         free(var);
     }
+
+    generate_decl(sb, func->func_body);
 
     // telo
     ASTStmt* return_stmt = NULL;
     for (size_t i = 0; i < func->func_body->count; i++) {
         ASTStmt* stmt = func->func_body->statements[i];
-        generate_stmt(sb, stmt, func->name, &while_counter, &if_counter);
+        generate_stmt(sb, stmt, func->name, &while_counter, &if_counter, !func->is_main && i == func->func_body->count - 1);
         if (stmt->type == STMT_RETURN) {
             return_stmt = stmt;
             break;
@@ -645,10 +680,17 @@ void generate_func(StringBuffer* sb, ASTFunc* func) {
     // POPFRAME
     // PUSHS return_value or nil
     // RETURN
-    sb_add_string(sb, "POPFRAME\n");
     if (return_stmt == NULL) {
-        sb_add_string(sb, "PUSHS nil@nil\n");
-        sb_add_string(sb, "RETURN\n");
+        if (func->is_main)
+        {
+            printf("POPFRAME\n");
+            printf("EXIT int@0\n");
+        }else {
+            printf("POPFRAME\n");
+            printf("PUSHS nil@nil\n");
+            printf("RETURN\n");                
+        }
+        
     } else {
         generate_return(sb, return_stmt->data.return_value);
     }
@@ -665,7 +707,8 @@ char* generate_code(ASTProgram* prog) {
         exit(99);
     }
 
-    sb_add_string(sb, ".IFJcode26\n");
+    printf(".IFJcode26\n");
+    printf("JUMP main\n");
     static const char* builtin_functions = "LABEL print\n"
                                            "CREATEFRAME\n"
                                            "PUSHFRAME\n"
@@ -676,12 +719,25 @@ char* generate_code(ASTProgram* prog) {
                                            "POPFRAME\n"
                                            "RETURN\n"
                                            "\n"
-                                           "LABEL readline\n"
+                                           "LABEL readLine\n"
                                            "CREATEFRAME\n"
                                            "PUSHFRAME\n"
                                            "DEFVAR LF@str$readLine\n"
                                            "READ LF@str$readLine string\n"
                                            "PUSHS LF@str$readLine\n"
+                                           "POPFRAME\n"
+                                           "RETURN\n"
+                                           "\n"
+                                           "LABEL concat\n"
+                                           "CREATEFRAME\n"
+                                           "PUSHFRAME\n"
+                                           "DEFVAR LF@concat1\n"
+                                           "DEFVAR LF@concat2\n"
+                                           "DEFVAR LF@result\n"
+                                           "POPS LF@concat2\n"
+                                           "POPS LF@concat1\n"
+                                           "CONCAT LF@result LF@concat1 LF@concat2\n"
+                                           "PUSHS LF@result\n"
                                            "POPFRAME\n"
                                            "RETURN\n"
                                            "\n"
@@ -727,7 +783,7 @@ char* generate_code(ASTProgram* prog) {
                                            "POPFRAME\n"
                                            "RETURN\n"
                                            "\n"
-                                           "LABEL $subStr\n"
+                                           "LABEL subStr\n"
                                            "CREATEFRAME\n"
                                            "PUSHFRAME\n"
                                            "DEFVAR LF@end\n"
@@ -767,7 +823,7 @@ char* generate_code(ASTProgram* prog) {
                                            "RETURN\n"
                                            "LABEL $substr$err40\n"
                                            "EXIT int@40\n";
-    sb_add_string(sb, builtin_functions);
+    printf("%s", builtin_functions);
 
     for (size_t i = 0; i < prog->count; i++) {
         ASTFunc* func = prog->funcs[i];
