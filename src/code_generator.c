@@ -8,6 +8,11 @@
  *
  */
 
+  /*
+    Využití AI pro generování komentářů
+    Prompt: ke kazde funkci mi vygeneruj komentar
+ */
+
 #include "ast.h"
 #include "code_generator_internal.h"
 #include "symbol_data.h"
@@ -230,9 +235,15 @@ void push_expr(Expr* expr) {
         return;
     }
     case EXPR_BINARY: {
-        if (expr->data.binary.operator != OP_DIV && expr->data.binary.operator != OP_MUL) {
-            push_expr(expr->data.binary.left);
-            push_expr(expr->data.binary.right);
+        push_expr(expr->data.binary.left);
+        if (expr->data.binary.left->data_type == TYPE_INT && expr->data.binary.right->data_type == TYPE_DOUBLE)
+        {
+            printf("INT2FLOATS\n");
+        }
+        push_expr(expr->data.binary.right);
+        if (expr->data.binary.left->data_type == TYPE_DOUBLE && expr->data.binary.right->data_type == TYPE_INT)
+        {
+            printf("INT2FLOATS\n");
         }
 
         switch (expr->data.binary.operator) {
@@ -254,16 +265,6 @@ void push_expr(Expr* expr) {
             break;
         }
         case OP_DIV: {
-            push_expr(expr->data.binary.left);
-            if (expr->data.binary.left->data_type == TYPE_INT)
-            {
-                printf("INT2FLOATS\n");
-            }
-            push_expr(expr->data.binary.right);
-            if (expr->data.binary.right->data_type == TYPE_INT)
-            {
-                printf("INT2FLOATS\n");
-            }
             printf("DIVS\n");
             break;
         }
@@ -710,7 +711,6 @@ void generate_code(ASTProgram* prog) {
                                            "DEFVAR LF@x$print\n"
                                            "POPS LF@x$print\n"
                                            "WRITE LF@x$print\n"
-                                           "PUSHS nil@nil\n"
                                            "POPFRAME\n"
                                            "RETURN\n"
                                            "\n"
