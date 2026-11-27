@@ -286,11 +286,12 @@ ASTFunc* func_new(bool is_main, char* name, FuncParam* params, unsigned param_co
         free(func);
         return NULL;
     }
-    func->params      = params;
-    func->param_count = param_count;
-    func->ret_type    = ret_type;
-    func->func_body   = func_body;
-    func->line        = line;
+    func->params       = params;
+    func->is_analyzing = false;
+    func->param_count  = param_count;
+    func->ret_type     = ret_type;
+    func->func_body    = func_body;
+    func->line         = line;
     return func;
 }
 
