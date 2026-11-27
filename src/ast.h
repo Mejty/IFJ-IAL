@@ -123,10 +123,11 @@ struct Stmt {
 typedef struct {
     int        line;
     bool       is_main;
+    bool       is_analyzing;    // je tato funkce uz analyzovana (rekurze)
     char*      name;
     FuncParam* params;
     unsigned   param_count;
-    DataType   ret_type;    // TYPE_UNKNOWN pokud neuveden
+    DataType   ret_type;        // TYPE_UNKNOWN pokud neuveden
     ASTBlock*  func_body;
 } ASTFunc;
 

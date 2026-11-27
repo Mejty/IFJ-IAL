@@ -4,19 +4,21 @@
 #include "scope_manager.h"
 #include "symbol_data.h"
 #include "symtable.h"
+#include <math.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
 
 typedef struct {
     ScopeManager mgr;
+    ASTProgram*  program;
     unsigned     next_scope_id;    // monotonni pocitac bloku ve funkci (1, 2, 3, ...)
     unsigned     cur_scope_id;
     DataType     cur_ret_type;     // navratova hodnota aktualni funkce
 } SemContext;
 
-static DataType analyze_expr(Expr* expr, ScopeManager* mgr);
+static DataType analyze_expr(Expr* expr, SemContext* sem_context);
 static bool     analyze_stmt(ASTStmt* stmt, SemContext* sem_context);
 static bool     analyze_func(ASTFunc* func, SemContext* sem_context);
 static bool     traverse_block(ASTBlock* block, SemContext* sem_context);
@@ -31,6 +33,10 @@ static FuncParam* copy_func_params(ASTFunc* function) {
     // prekopiruji
     for (size_t i = 0; i < function->param_count; i++) {
         params[i].param_name = strdup(function->params[i].param_name);
+        if (params[i].param_name == NULL) {
+            exit(99);
+        }
+
         params[i].param_type = function->params[i].param_type;
     }
 
@@ -53,7 +59,6 @@ static bool fill_symtable_with_user_funcs(ASTFunc* function, Symtable* glob_symt
 
     // redefinice funkce v tabulce
     if (symtable_insert_func(glob_symtable, function->name, func_attr) == 0) {
-        printf("a");
         exit(4);                                                      // TODO: return_error
     }
 
@@ -81,7 +86,7 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
             exit(7);
         }
 
-        DataType expr_type = analyze_expr(stmt->data.assign.value, &sem_context->mgr);
+        DataType expr_type = analyze_expr(stmt->data.assign.value, sem_context);
         DataType stmt_type = sym_data->SymbolAttrib.var_attrib.data_type;
         if ((expr_type != stmt_type) && !(stmt_type == TYPE_DOUBLE && expr_type == TYPE_INT)) {
             exit(6);
@@ -95,10 +100,10 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
 
     case STMT_DECL: {
         // zjistime, zda pri deklaraci neni treba vyraz: x = x + 1
-        DataType expr_type = analyze_expr(stmt->data.decl.value, &sem_context->mgr);
+        DataType expr_type = analyze_expr(stmt->data.decl.value, sem_context);
 
         // neexistujijci dat. typ
-        if (expr_type == TYPE_BOOL) {
+        if (expr_type == TYPE_BOOL || expr_type == TYPE_UNKNOWN) {
             // TODO: error (6)
             exit(6);
         }
@@ -134,13 +139,13 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
     }
 
     case STMT_EXPR: {
-        analyze_expr(stmt->data.expr, &sem_context->mgr);
+        analyze_expr(stmt->data.expr, sem_context);
 
         return true;
     }
 
     case STMT_IF: {
-        DataType cond_type = analyze_expr(stmt->data.if_stmt.cond, &sem_context->mgr);
+        DataType cond_type = analyze_expr(stmt->data.if_stmt.cond, sem_context);
 
         if (cond_type != TYPE_BOOL) {
             // TODO: error(6)
@@ -158,7 +163,7 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
     }
 
     case STMT_WHILE: {
-        DataType cond_type = analyze_expr(stmt->data.while_stmt.cond, &sem_context->mgr);
+        DataType cond_type = analyze_expr(stmt->data.while_stmt.cond, sem_context);
 
         if (cond_type != TYPE_BOOL) {
             // TODO: error(6)
@@ -188,7 +193,7 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
             return true;
         }
 
-        DataType expr_type = analyze_expr(stmt->data.return_value, &sem_context->mgr);
+        DataType expr_type = analyze_expr(stmt->data.return_value, sem_context);
 
         if (expr_type == TYPE_BOOL) {
             exit(6);
@@ -213,14 +218,14 @@ static bool analyze_stmt(ASTStmt* stmt, SemContext* sem_context) {    // NOLINT
 }
 
 // projde strom rekurzivne a vyhodnoti semantiku
-static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
-    if (expr == NULL || mgr == NULL) {
-        return TYPE_UNIT;
+static DataType analyze_expr(Expr* expr, SemContext* sem_context) {    // NOLINT
+    if (expr == NULL || sem_context == NULL) {
+        exit(99);
     }
 
     // TODO: Implement expression evaluation logic
     switch (expr->expr_type) {
-    // Pripady ruznych promennych
+        // Pripady ruznych promennych
 
     // hodnota int stmt = _int
     case EXPR_INT:
@@ -244,7 +249,7 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
 
     // stmt = expr (prirazeni hodnoty)
     case EXPR_ID: {
-        SymbolData* sym_data = scope_get_symbol(mgr, expr->data.id.name);
+        SymbolData* sym_data = scope_get_symbol(&sem_context->mgr, expr->data.id.name);
 
         // pokud nebyl nalezen symbol, jedna se o chybu 3 (pouziti nedefinovane promenne)
         if (!sym_data) {
@@ -270,7 +275,7 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
     }
 
     case EXPR_UNARY: {
-        DataType operand_type = analyze_expr(expr->data.unary.operand, mgr);
+        DataType operand_type = analyze_expr(expr->data.unary.operand, sem_context);
 
         if (expr->data.unary.operator== OP_NEG) {
             if (operand_type != TYPE_INT && operand_type != TYPE_DOUBLE) {
@@ -287,8 +292,8 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
 
     // binarni operatory (+ - * / == ...)
     case EXPR_BINARY: {
-        DataType left_type  = analyze_expr(expr->data.binary.left, mgr);
-        DataType right_type = analyze_expr(expr->data.binary.right, mgr);
+        DataType left_type  = analyze_expr(expr->data.binary.left, sem_context);
+        DataType right_type = analyze_expr(expr->data.binary.right, sem_context);
 
         Op operator= expr->data.binary.operator;
 
@@ -339,7 +344,7 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
             }
 
             // porovnani stejnych typu
-            if (left_type == right_type) {
+            if (left_type == right_type && left_type != TYPE_BOOL && left_type != TYPE_UNKNOWN) {
                 expr->data_type = TYPE_BOOL;    // porovnani vraci bool (0 nebo 1)
                 return TYPE_BOOL;
             }
@@ -352,19 +357,30 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
     }
 
     case EXPR_FUNC: {
-        SymbolData* sym_data = scope_get_symbol(mgr, expr->data.func.name);
+        SymbolData* sym_data = symtable_search(sem_context->mgr.global_table, expr->data.func.name);
 
-        if (!sym_data) {
+        if (!sym_data || sym_data->symbol_type != TYPE_FUNC) {
             exit(3);
             // TODO: error volani nedefinovane funkce (3)
         }
 
-        if (sym_data->symbol_type != TYPE_FUNC) {
-            exit(3);
-            // TODO: error volani nedefinovane funkce [promenne v tomto pripade] (3)
-        }
-
         FuncAttrib* func_attr = &sym_data->SymbolAttrib.func_attrib;
+
+        if (func_attr->return_type == TYPE_UNKNOWN) {
+            ASTFunc* target_func = NULL;
+            for (size_t i = 0; i < sem_context->program->count; i++) {
+                if (strcmp(sem_context->program->funcs[i]->name, expr->data.func.name) == 0) {
+                    target_func = sem_context->program->funcs[i];
+                    break;
+                }
+            }
+
+            if (!target_func) {
+                exit(99);
+            }
+
+            analyze_func(target_func, sem_context);
+        }
 
         if (expr->data.func.argc != func_attr->param_cnt) {
             exit(5);
@@ -372,8 +388,7 @@ static DataType analyze_expr(Expr* expr, ScopeManager* mgr) {    // NOLINT
         }
 
         for (size_t i = 0; i < expr->data.func.argc; i++) {
-            DataType arg_type = analyze_expr(expr->data.func.args[i], mgr);
-
+            DataType arg_type   = analyze_expr(expr->data.func.args[i], sem_context);
             DataType param_type = func_attr->params[i].param_type;
 
             bool res = (arg_type == param_type) || (param_type == TYPE_DOUBLE && arg_type == TYPE_INT) ||
@@ -416,12 +431,94 @@ static bool traverse_block(ASTBlock* block, SemContext* sem_context) {
     return true;
 }
 
+static bool block_end_with_return(ASTBlock* block) {
+    if (!block || block->count == 0) {
+        return false;
+    }
+
+    ASTStmt* last_stmt = block->statements[block->count - 1];
+
+    if (last_stmt->type == STMT_RETURN) {
+        return true;
+    }
+
+    if (last_stmt->type == STMT_IF) {
+        if (!last_stmt->data.if_stmt.else_block) {
+            return false;
+        }
+
+        return block_end_with_return(last_stmt->data.if_stmt.then_block) &&
+               block_end_with_return(last_stmt->data.if_stmt.else_block);
+    }
+
+    return false;
+}
+
+static DataType get_block_result_datatype(ASTBlock* block, DataType expected_ret_type) {
+    if (!block || block->count == 0) {
+        return TYPE_UNIT;
+    }
+
+    ASTStmt* last_stmt = block->statements[block->count - 1];
+
+    switch (last_stmt->type) {
+    case STMT_RETURN:
+        return expected_ret_type;
+
+    case STMT_EXPR:
+        return last_stmt->data.expr->data_type;
+
+    case STMT_DECL:
+    case STMT_ASSIGN:
+    case STMT_WHILE:
+        return TYPE_UNIT;
+
+    case STMT_IF: {
+        if (expected_ret_type == TYPE_UNIT) {
+            return expected_ret_type;
+        }
+
+        if (last_stmt->data.if_stmt.else_block != NULL && block_end_with_return(last_stmt->data.if_stmt.then_block) &&
+            block_end_with_return(last_stmt->data.if_stmt.else_block)) {
+            return expected_ret_type;
+        }
+
+        if (expected_ret_type == TYPE_UNKNOWN) {
+            DataType then_t = get_block_result_datatype(last_stmt->data.if_stmt.then_block, TYPE_UNKNOWN);
+            DataType else_t = last_stmt->data.if_stmt.else_block
+                                  ? get_block_result_datatype(last_stmt->data.if_stmt.else_block, TYPE_UNKNOWN)
+                                  : TYPE_UNIT;
+
+            if (then_t == TYPE_UNIT && else_t == TYPE_UNIT) {
+                return TYPE_UNIT;
+            }
+        }
+
+        exit(6);
+    }
+    }
+
+    return TYPE_UNIT;
+}
+
 static bool analyze_func(ASTFunc* func, SemContext* sem_context) {
     if (!func || !sem_context) {
         // TODO err 99
 
         exit(99);
     }
+
+    if (func->ret_type == TYPE_UNKNOWN && func->is_analyzing) {
+        exit(6);    // rekurze bez navratoveho typu
+    }
+
+    DataType prev_ret_type      = sem_context->cur_ret_type;
+    unsigned prev_next_scope_id = sem_context->next_scope_id;
+    unsigned prev_cur_scope_id  = sem_context->cur_scope_id;
+    Scope*   prev_scope_top     = sem_context->mgr.top;
+
+    func->is_analyzing         = true;
+    sem_context->mgr.top       = NULL;
     sem_context->cur_ret_type  = func->ret_type;
     sem_context->next_scope_id = 1;
     sem_context->cur_scope_id  = sem_context->next_scope_id++;
@@ -455,19 +552,49 @@ static bool analyze_func(ASTFunc* func, SemContext* sem_context) {
         }
     }
 
+    // kontrola a odvozeni navratoveho typu
+    DataType body_type = get_block_result_datatype(func->func_body, func->ret_type);
+
+    if (func->ret_type == TYPE_UNKNOWN) {
+        if (body_type == TYPE_BOOL || body_type == TYPE_UNKNOWN) {
+            exit(6);
+        }
+
+        // pokud je vlaidni hodnota, nastavim funkci navratovou hodnotu, kterou jsme nove odvodili
+        func->ret_type = body_type;
+
+        SymbolData* func_sym = symtable_search(sem_context->mgr.global_table, func->name);
+        if (func_sym && func_sym->symbol_type == TYPE_FUNC) {
+            func_sym->SymbolAttrib.func_attrib.return_type = body_type;
+        }
+    } else if (func->ret_type != TYPE_UNIT) {
+        // funkce s explicitnim navratovym typem
+        if (!block_end_with_return(func->func_body)) {
+            bool compatible = (body_type == func->ret_type) || (func->ret_type == TYPE_DOUBLE && body_type == TYPE_INT);
+
+            if (!compatible) {
+                exit(6);
+            }
+        }
+    }
+
     scope_exit(&sem_context->mgr);
+    func->is_analyzing         = false;
+    sem_context->cur_ret_type  = prev_ret_type;
+    sem_context->next_scope_id = prev_next_scope_id;
+    sem_context->cur_scope_id  = prev_cur_scope_id;
+    sem_context->mgr.top       = prev_scope_top;
     return true;
 }
 bool semantics_analyze(ASTProgram* program) {    // NOLINT
     if (!program) {
-        printf("a");
         exit(99);
     }
 
     SemContext sem_context = {0};
+    sem_context.program    = program;
 
     if (!scope_manager_init(&sem_context.mgr)) {
-        printf("b");
         exit(99);
     }
 
@@ -498,7 +625,6 @@ bool semantics_analyze(ASTProgram* program) {    // NOLINT
     }
 
     if (main_count == 0) {
-        printf("c");
         exit(3);
     }
 
