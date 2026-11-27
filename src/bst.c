@@ -8,14 +8,21 @@
  *
  */
 
+ /*
+    Využití AI pro generování komentářů
+    Prompt: Vygeneruj mi k funkcím komentáře s brief, param, return
+ */
+
 #include "bst.h"
 #include "bst_internal.h"
 #include <assert.h>
-#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
-// inicializuje nový uzel stromu
+/**
+- @brief Inicializuje nový uzel stromu s výchozími hodnotami.
+- @return Ukazatel na nově alokovaný uzel nebo NULL při selhání alokace.
+ */
 static TreeNode* bst_node_init() {
     TreeNode* node = (TreeNode*)malloc(sizeof(TreeNode));
 
@@ -31,7 +38,13 @@ static TreeNode* bst_node_init() {
 
     return node;
 }
-// rekurzivní funkce pro uvolnění uzlu a jeho potomků
+
+
+/**
+- @brief Rekurzivně uvolní uzel včetně jeho podstromů, klíče a hodnoty.
+- @param node Ukazatel na uvolňovaný uzel.
+- @param free_func Funkce pro uvolnění uložené hodnoty (value).
+ */
 static void bst_free_node(TreeNode* node, void (*free_func)(void* data)) {
     if (node == NULL) {
         return;
@@ -47,7 +60,10 @@ static void bst_free_node(TreeNode* node, void (*free_func)(void* data)) {
 }
 
 // Vyvažování:
-// aktualizuje výšku uzlu
+/**
+- @brief Aktualizuje výšku uzlu na základě výšek jeho levého a pravého podstromu.
+- @param node Ukazatel na uzel, jehož výška se má přepočítat.
+ */
 static void bst_update_height(TreeNode* node) {
     if (node == NULL) {
         return;
@@ -64,8 +80,12 @@ static void bst_update_height(TreeNode* node) {
                        1;    // porovnávání potomků + 1
     }
 }
-// vrací vyváženost uzlu, pokud > 0 pravý potomek je vyšší, pokud < 0 levý potomek je vyšší, pokud = 0 jsou stejně
-// vysoké
+
+/**
+- @brief Vypočítá balanční faktor uzlu (výška pravého podstromu minus výška levého podstromu).
+- @param node Ukazatel na uzel.
+- @return Balanční faktor uzlu (0 pro NULL).
+ */
 static int bst_get_node_weight(TreeNode* node) {
     if (node == NULL) {
         return 0;
@@ -76,7 +96,11 @@ static int bst_get_node_weight(TreeNode* node) {
 
     return right_height - left_height;
 }
-// rotuje kriticky uzel doprava
+
+/**
+- @brief Provede pravou rotaci kolem zadaného uzlu a aktualizuje výšky dotčených uzlů.
+- @param x_ptr Ukazatel na ukazatel na rotovaný uzel.
+ */
 static void bst_right_rotate(TreeNode** x_ptr) {
     assert(x_ptr != NULL);
     assert(*x_ptr != NULL);
@@ -92,7 +116,11 @@ static void bst_right_rotate(TreeNode** x_ptr) {
     bst_update_height(x_node);
     bst_update_height(z_node);
 }
-// rotuje kriticky uzel doleva
+
+/**
+- @brief Provede levou rotaci kolem zadaného uzlu a aktualizuje výšky dotčených uzlů.
+- @param x_ptr Ukazatel na ukazatel na rotovaný uzel.
+ */
 static void bst_left_rotate(TreeNode** x_ptr) {
     assert(x_ptr != NULL);
     assert(*x_ptr != NULL);
@@ -108,7 +136,11 @@ static void bst_left_rotate(TreeNode** x_ptr) {
     bst_update_height(x_node);
     bst_update_height(z_node);
 }
-// hlavní funkce pro vyvážení uzlu
+
+/**
+- @brief Vyváží uzel pomocí jednoduché nebo dvojité rotace, pokud je jeho balanční faktor mimo rozsah [-1, 1].
+- @param node_ptr Ukazatel na ukazatel na vyvažovaný uzel.
+ */
 static void bst_balance_node(TreeNode** node_ptr) {
     assert(node_ptr != NULL);
 
@@ -150,7 +182,14 @@ static void bst_balance_node(TreeNode** node_ptr) {
     }
 }
 
-// rekurzivní funkce pro vložení uzlu do stromu
+/**
+- @brief Rekurzivně vloží nový uzel s klíčem a hodnotou do stromu a vyváží cestu zpět ke kořeni.
+- @param current_node Ukazatel na ukazatel na aktuální uzel v rekurzi.
+- @param key Klíč vkládaného uzlu.
+- @param data Ukazatel na ukládaná data.
+- @param tree Ukazatel na strukturu stromu (pro aktualizaci počtu uzlů).
+- @return true při úspěšném vložení, false při chybě alokace nebo existenci klíče.
+ */
 static bool bst_insert_r(TreeNode** current_node, const char* key, void* data, BST* tree) {
     assert(current_node != NULL);
 
@@ -194,6 +233,11 @@ static bool bst_insert_r(TreeNode** current_node, const char* key, void* data, B
     return ok;
 }
 
+/**
+- @brief Odpojí a vrátí uzel s nejmenším klíčem v zadaném podstromu a průběžně podstrom vyvažuje.
+- @param curr_ptr Ukazatel na ukazatel na kořen podstromu.
+- @return Odpojený uzel s nejmenším klíčem.
+ */
 static TreeNode* bst_detach_min(TreeNode** curr_ptr) {
     assert(curr_ptr != NULL && *curr_ptr != NULL);
 
@@ -210,7 +254,12 @@ static TreeNode* bst_detach_min(TreeNode** curr_ptr) {
     return min_node;
 }
 
-// speciální funkce pro smazání uzlu
+/**
+- @brief Smaže zadaný uzel ze stromu (pro 0, 1 i 2 potomky), uvolní jeho paměť a upraví vyvážení.
+- @param node_ptr Ukazatel na ukazatel na mazaný uzel.
+- @param free_func Funkce pro uvolnění uložené hodnoty (value).
+- @param tree Ukazatel na strukturu stromu (pro aktualizaci počtu uzlů).
+ */
 static void bst_delete_node(TreeNode** node_ptr, void (*free_func)(void* data), BST* tree) {
     assert(node_ptr != NULL && *node_ptr != NULL);
 
@@ -258,7 +307,15 @@ static void bst_delete_node(TreeNode** node_ptr, void (*free_func)(void* data), 
     bst_update_height(*node_ptr);
     bst_balance_node(node_ptr);
 }
-// rekurzivní funkce pro odstranění uzlu ze stromu
+
+/**
+- @brief Rekurzivně vyhledá a odstraní uzel se zadaným klíčem a vyváží cestu zpět ke kořeni.
+- @param current_node_ptr Ukazatel na ukazatel na aktuální uzel v rekurzi.
+- @param key Klíč mazaného uzlu.
+- @param free_func Funkce pro uvolnění uložené hodnoty (value).
+- @param tree Ukazatel na strukturu stromu (pro aktualizaci počtu uzlů).
+- @return true pokud byl uzel nalezen a smazán, jinak false.
+ */
 static bool bst_delete_r(TreeNode** current_node_ptr, const char* key, void (*free_func)(void* data), BST* tree) {
     assert(current_node_ptr != NULL);
 
@@ -292,6 +349,10 @@ static bool bst_delete_r(TreeNode** current_node_ptr, const char* key, void (*fr
     return ok;
 }
 
+/**
+- @brief Vytvoří a inicializuje prázdný vyhledávací strom.
+- @return Ukazatel na nově alokovaný strom nebo NULL při selhání alokace.
+ */
 BST* bst_init() {
     BST* tree = (BST*)malloc(sizeof(BST));
     if (tree == NULL) {
@@ -303,6 +364,13 @@ BST* bst_init() {
 
     return tree;
 }
+
+/**
+- @brief Vyhledá hodnotu podle zadaného klíče ve stromu.
+- @param tree Ukazatel na strom.
+- @param key Hledaný klíč.
+- @return Ukazatel na uloženou hodnotu nebo NULL, pokud klíč nebyl nalezen nebo je vstup neplatný.
+ */
 void* bst_search(BST* tree, const char* key) {
     if (tree == NULL || key == NULL) {
         return NULL;
@@ -324,6 +392,14 @@ void* bst_search(BST* tree, const char* key) {
 
     return NULL;
 }
+
+/**
+- @brief Vloží nový záznam (klíč a hodnotu) do stromu a udrží strom výškově vyvážený.
+- @param tree Ukazatel na strom.
+- @param key Klíč nového záznamu (zkopíruje se).
+- @param data Ukazatel na ukládanou hodnotu.
+- @return true při úspěšném vložení, false při chybě nebo pokud klíč již ve stromu existuje.
+ */
 bool bst_insert(BST* tree, const char* key, void* data) {
     if (tree == NULL || key == NULL) {
         return false;
@@ -331,6 +407,14 @@ bool bst_insert(BST* tree, const char* key, void* data) {
 
     return bst_insert_r(&(tree->root), key, data, tree);
 }
+
+/**
+- @brief Odstraní ze stromu uzel se zadaným klíčem a uvolní jeho data.
+- @param tree Ukazatel na strom.
+- @param key Klíč mazaného uzlu.
+- @param free_func Funkce pro uvolnění uložené hodnoty.
+- @return true při úspěšném smazání, jinak false.
+ */
 bool bst_delete(BST* tree, const char* key, void (*free_func)(void* data)) {
     if (tree == NULL || key == NULL || free_func == NULL) {
         return false;
@@ -338,6 +422,12 @@ bool bst_delete(BST* tree, const char* key, void (*free_func)(void* data)) {
 
     return bst_delete_r(&(tree->root), key, free_func, tree);
 }
+
+/**
+- @brief Uvolní celý strom včetně všech uzlů, klíčů a uložených hodnot.
+- @param tree Ukazatel na uvolňovaný strom.
+- @param free_func Funkce pro uvolnění uložených hodnot.
+ */
 void bst_free(BST* tree, void (*free_func)(void* data)) {
     if (tree == NULL || free_func == NULL) {
         return;
